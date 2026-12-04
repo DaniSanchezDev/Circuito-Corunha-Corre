@@ -1,0 +1,2 @@
+# Los scripts de bash deben tener saltos de línea LF para funcionar en Git Bash
+*.sh text eol=lf
