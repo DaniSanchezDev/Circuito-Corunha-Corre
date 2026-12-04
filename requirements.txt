@@ -1,0 +1,7 @@
+requests
+beautifulsoup4
+lxml
+pandas
+matplotlib
+ipykernel
+python-dotenv

@@ -1,0 +1,38 @@
+# --- Datos con información personal (nunca se suben) ---
+datos/raw/*
+datos/interim/*
+datos/clean/*
+!datos/raw/.gitkeep
+!datos/interim/.gitkeep
+!datos/clean/.gitkeep
+
+# datos/externos/ SÍ se sube: solo ficheros sin datos personales
+# (CSV del reglamento, meteorología...).
+
+# --- Entregas ---
+# Solo se sube lo que no permite identificar a nadie.
+# Organización: contiene nombres -> nunca se sube.
+output/organizacion/*
+!output/organizacion/.gitkeep
+# Investigación: datos pseudonimizados siguen siendo datos personales.
+# Solo se quitaría esta regla si el grupo lo decide y lo justifica en el README.
+output/investigacion/*
+!output/investigacion/.gitkeep
+# Prensa: solo tablas agregadas -> se sube.
+
+# --- Clave HMAC y variables de entorno ---
+.env
+.env.*
+!.env.example
+
+# --- Entorno de Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# --- Notas personales y sistema ---
+.notas.md
+.DS_Store
+Thumbs.db
