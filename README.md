@@ -195,5 +195,4 @@ _Pendiente: [presentación en PDF](presentacion/)._
   - Crear la estructura inicial del repositorio, el `.gitignore`, las plantillas de issues y PR y el script para crear las issues.
   - Hacer los primeros commits y configurar y comprobar la protección de la rama `main`.
   - Revisar el aviso legal, la política de privacidad y el reglamento, y redactar la sección de legalidad.
-  - Los commits en los que ha participado lo indican con la línea `Co-Authored-By: Claude`.
 - **Cómo verificamos los resultados:** _Pendiente (cada persona añade cómo ha usado la IA en su parte y cómo lo ha comprobado)._
