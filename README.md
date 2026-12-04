@@ -64,21 +64,44 @@ p2-coruna-corre/
 
 _Pendiente (Mateo): completar con los pasos definitivos._
 
-1. Clonar el repositorio y crear un entorno virtual:
+1. Clonar el repositorio y crear un entorno virtual en la raíz del proyecto:
 
-   ```bash
+   ```powershell
    python -m venv .venv
-   source .venv/Scripts/activate   # Windows (Git Bash)
-   pip install -r requirements.txt
    ```
 
-2. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado:
+2. Activarlo:
+
+   - **PowerShell:** si da un error de «ejecución de scripts deshabilitada», permitirlo solo en esa ventana con el primer comando:
+
+     ```powershell
+     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+     .venv\Scripts\Activate.ps1
+     ```
+
+   - **Git Bash:**
+
+     ```bash
+     source .venv/Scripts/activate
+     ```
+
+3. Instalar las dependencias. Usamos `python -m pip` en lugar de `pip` porque en Windows 11 *Smart App Control* puede bloquear `pip.exe`:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+   `pandas` está fijado en la versión 3.1.1 porque *Smart App Control* bloquea las DLL de la 3.1.2.
+
+4. En VS Code, al abrir un notebook, elegir el kernel `.venv` (arriba a la derecha).
+
+5. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado:
 
    ```bash
    cp .env.example .env
    ```
 
-3. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise`.
+6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise`.
 
 ## 4. Legalidade e protección de datos
 
