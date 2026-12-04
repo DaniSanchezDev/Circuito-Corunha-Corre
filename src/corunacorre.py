@@ -98,9 +98,10 @@ def paginas(url_categoria):
 
 
 def tabla(html):
-    """Extrae la tabla de resultados de una página a un DataFrame.
+    """Extrae la tabla de una página a un DataFrame.
 
-    Se quita la primera columna, que es una casilla de selección sin datos.
+    Se quitan las columnas sin cabecera: en los resultados es una casilla de
+    selección sin datos; la tabla de inscritos no tiene ninguna.
     Todo se lee como texto: la limpieza de tipos se hace en 02_calidade.
     """
     sopa = BeautifulSoup(html, "lxml")
@@ -108,30 +109,75 @@ def tabla(html):
     if len(tablas) != 1:
         raise ValueError(f"Se esperaba 1 tabla y hay {len(tablas)}")
 
-    columnas = [_texto(th) for th in tablas[0].find_all("th")][1:]
+    cabeceras = [_texto(th) for th in tablas[0].find_all("th")]
+    con_cabecera = [i for i, nombre in enumerate(cabeceras) if nombre]
     filas = []
     for tr in tablas[0].find_all("tr"):
         celdas = tr.find_all("td")
         if celdas:  # la fila de cabecera no tiene <td>
-            filas.append([_texto(td) for td in celdas[1:]])
-    return pd.DataFrame(filas, columns=columnas, dtype="string")
+            filas.append([_texto(celdas[i]) for i in con_cabecera])
+    return pd.DataFrame(filas, columns=[cabeceras[i] for i in con_cabecera], dtype="string")
+
+
+def _todas_las_paginas(url):
+    """Junta en un DataFrame la tabla de todas las páginas, con una columna `pagina`."""
+    trozos = []
+    for numero, _, html in paginas(url):
+        df = tabla(html)
+        df.insert(0, "pagina", numero)
+        trozos.append(df)
+    return pd.concat(trozos, ignore_index=True)
+
+
+def comprobar_paginas(df):
+    """Comprueba que el número de filas es coherente con el número de páginas.
+
+    Todas las páginas menos la última deben tener el mismo número de filas,
+    y la última entre 1 y ese número. Si algo no cuadra, lanza un error.
+    Devuelve un resumen: páginas, filas por página, filas de la última y total.
+    """
+    por_pagina = df.groupby("pagina").size().sort_index()
+    paginas_seguidas = list(por_pagina.index) == list(range(1, len(por_pagina) + 1))
+    if not paginas_seguidas:
+        raise ValueError("Faltan páginas: la numeración no es 1, 2, 3...")
+
+    completas = por_pagina.iloc[:-1]
+    ultima = int(por_pagina.iloc[-1])
+    tamano = int(completas.iloc[0]) if len(completas) else ultima
+    if not (completas == tamano).all():
+        raise ValueError("Hay páginas intermedias con distinto número de filas")
+    if not 1 <= ultima <= tamano:
+        raise ValueError(f"La última página tiene {ultima} filas y las demás {tamano}")
+
+    return {
+        "paginas": len(por_pagina),
+        "filas_por_pagina": tamano,
+        "filas_ultima": ultima,
+        "filas": len(df),
+    }
 
 
 def resultados_carrera(carrera):
     """Descarga y junta todas las páginas de la Absoluta de una carrera.
 
     `carrera` es un diccionario de los que devuelve carreras().
-    Devuelve (DataFrame con todas las filas, número de páginas).
+    Devuelve un DataFrame con todas las filas y columnas para identificar la carrera.
     """
-    url = url_absoluta(carrera["url"])
-    trozos = []
-    for numero, _, html in paginas(url):
-        df = tabla(html)
-        df.insert(0, "pagina", numero)
-        trozos.append(df)
-
-    df = pd.concat(trozos, ignore_index=True)
+    df = _todas_las_paginas(url_absoluta(carrera["url"]))
     df.insert(0, "carrera", carrera["carrera"])
     df.insert(0, "evento_id", carrera["evento_id"])
     df.insert(0, "orden", carrera["orden"])
-    return df, len(trozos)
+    return df
+
+
+URL_INSCRITOS = "https://corunacorre.com/gl/web/inscripcion/listado/"
+COLUMNAS_INSCRITOS = ["pagina", "Nombre", "Apellidos", "Dorsal"]
+
+
+def inscritos(url=URL_INSCRITOS):
+    """Descarga la lista de inscritos en el circuito.
+
+    Solo se guardan nombre, apellidos y dorsal: «Pagado» (fecha y hora del pago)
+    y «Estado» (siempre vacío) no hacen falta para saber quién está inscrito.
+    """
+    return _todas_las_paginas(url)[COLUMNAS_INSCRITOS]
