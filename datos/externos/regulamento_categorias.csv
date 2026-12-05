@@ -1,0 +1,10 @@
+codigo,nome,grupo,idade_min,idade_max,nados_desde,nados_ata,referencia_idade,orde,observacions
+SUB20,Sub 20,Absoluta,,,2007,2008,ano de nacemento,1,VERIFICAR anos no PDF do regulamento 2026
+SUB23,Sub 23,Absoluta,,,2004,2006,ano de nacemento,2,VERIFICAR anos no PDF do regulamento 2026
+SNR,Sénior,Absoluta,,34,,2003,ano de nacemento ata 34 anos,3,VERIFICAR
+MS1,Máster 1,Absoluta,35,44,,,idade o día da primeira carreira do circuíto,4,VERIFICAR (en 2025 era 35-44)
+MS2,Máster 2,Absoluta,45,54,,,idade o día da primeira carreira do circuíto,5,VERIFICAR (en 2025 era 45-54)
+MS3,Máster 3,Absoluta,55,64,,,idade o día da primeira carreira do circuíto,6,VERIFICAR (en 2025 era 55-64)
+MS4,Máster 4,Absoluta,65,,,,idade o día da primeira carreira do circuíto,7,VERIFICAR (en 2025 era 65+)
+ESPECIAL,Especial,Especial,,,,,,8,Aparece como ESPECIAL FEMININA/MASCULINA no filtro da web; comprobar no PDF que significa
+SC,Sen categoría,Sen categoría,,,,,,9,Aparece como SIN CATEGORIA no filtro da web
