@@ -124,14 +124,33 @@ _Pendiente (Mateo): completar con los pasos definitivos._
 
 ## 4. Legalidade e protección de datos
 
-_Pendiente (Dani)._
+### Antes de descargar
 
-- **robots.txt:** _qué dice o, si no existe, qué implica y qué normas siguen aplicándose._
-- **Aviso legal de la web:** _resumen._
-- **Protección de datos del reglamento:** _resumen._
-- **Datos personales que tratamos:** _cuáles son._
-- **Para qué los usamos:** _finalidad._
-- **Medidas aplicadas:** _descarga responsable (User-Agent propio y pausa de al menos 1 s), ningún nombre en las salidas de los notebooks, datos personales fuera del repositorio, pseudonimización con HMAC-SHA256, entregas según el destinatario._
+Revisado el 4 de diciembre de 2026.
+
+- **robots.txt:** la web no tiene (`https://corunacorre.com/robots.txt` devuelve 404). Que no exista no autoriza cualquier descarga: solo indica que la web no da instrucciones a los robots. Siguen aplicándose el aviso legal, el RGPD y la obligación de no sobrecargar el servidor.
+- **[Nota legal](https://corunacorre.com/gl/web/nota/legal/):** la web pertenece a MULTISPORTS GALICIA, S.L. Prohíbe la reproducción y distribución de los contenidos con fines comerciales y permite almacenarlos para uso personal y privado. Nuestro uso es académico, sin fines comerciales, y no redistribuimos los datos con nombres.
+- **[Política de privacidad](https://corunacorre.com/gl/web/politica/privacidad/):** entre sus finalidades está la publicación de resultados de las actividades deportivas.
+- **[Reglamento, art. 13](https://ccnorte.com/uploads/eventos/liga-reglamento-69a1a19e9c6f3.pdf):** el responsable del tratamiento es el Concello da Coruña. Los datos se tratan para gestionar el circuito y pueden difundirse en internet para su promoción, no para otros fines.
+
+### Qué datos personales hay
+
+| Fuente | Datos que publica la web | Datos que guardamos |
+|---|---|---|
+| Resultados | Puesto, dorsal, nombre, apellidos, puesto por sexo, puesto por categoría (incluye sexo y franja de edad) y tiempo | Todos, porque son necesarios para limpiar, ligar personas y analizar |
+| Inscritos en el circuito | Nombre, apellidos, dorsal, pagado y estado | Nombre, apellidos y dorsal. No guardamos «pagado» ni «estado» porque no hacen falta para saber quién está inscrito |
+
+### Para qué los usamos
+
+Únicamente para este proyecto académico: ligar a cada persona entre carreras y analizar la participación y el rendimiento de forma agregada. No los usamos para contactar con nadie ni con fines comerciales.
+
+### Medidas que aplicamos
+
+- **Descarga responsable:** User-Agent propio que identifica el proyecto, al menos 1 s de pausa entre peticiones y cada página se descarga una sola vez (se guarda en `datos/raw/`).
+- **Minimización:** solo la categoría Absoluta, sin las columnas de inscritos que no necesitamos, y quitamos las columnas de nombres antes de inspeccionar los datos.
+- **Nada con nombres en el repositorio:** `datos/raw/`, `datos/interim/` y `datos/clean/` están en `.gitignore`, y ninguna salida de los notebooks muestra nombres ni dorsales.
+- **Pseudonimización:** cada persona se sustituye por un código HMAC-SHA256 con una clave secreta que no se sube al repositorio.
+- **Entregas según el destinatario:** a cada uno le damos solo lo que necesita (apartado 8).
 
 ## 5. Informe de calidad y decisiones de limpieza
 
@@ -212,9 +231,10 @@ _Pendiente: [presentación en PDF](presentacion/)._
 
 ## 12. Uso de la IA
 
-_Pendiente (Dani)._
-
-- **Herramientas usadas:** _cuáles._
-- **Para qué:** _ayuda con código, errores, redacción..._
-- **Cómo verificamos los resultados:** _comprobaciones propias._
-- **Datos personales:** nunca hemos pegado datos con nombres reales en un asistente de IA en línea; para pedir ayuda usamos datos inventados o ya pseudonimizados.
+- **Herramientas usadas:** Claude (Anthropic), mediante Claude Code.
+- **Para qué:**
+  - Planificar el reparto del trabajo y redactar las issues.
+  - Crear la estructura inicial del repositorio, el `.gitignore`, las plantillas de issues y PR y el script para crear las issues.
+  - Hacer los primeros commits y configurar y comprobar la protección de la rama `main`.
+  - Revisar el aviso legal, la política de privacidad y el reglamento, y redactar la sección de legalidad.
+- **Cómo verificamos los resultados:** _Pendiente (cada persona añade cómo ha usado la IA en su parte y cómo lo ha comprobado)._
