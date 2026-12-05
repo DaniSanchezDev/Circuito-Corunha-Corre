@@ -25,13 +25,30 @@ Proyecto en grupo de Sistemas de Big Data (UD1). Descargamos de forma automátic
 
 Coruña Corre son siete carreras de distancia parecida repartidas a lo largo del año. Cada carrera publica sus resultados por separado; juntándolas podemos responder cuántas personas siguen el circuito hasta el final, quién mejora más y qué diferencia hay entre quien se inscribe en el circuito y quien corre una prueba suelta.
 
-Solo usamos la categoría **Absoluta** (con sus subcategorías de edad) de las carreras ya disputadas. La última carrera del circuito no se incluye porque aún no se ha corrido.
+Solo usamos la categoría **Absoluta** (con sus subcategorías de edad). Incluimos **las 7 carreras** de la edición 2026: el enunciado indicaba que la última aún no se había corrido, pero Novo Mesoiro se disputó el 22/11/2026, ya tiene resultados publicados y el profesor indicó que, cuando hiciéramos el proyecto, ya estaría corrida.
 
 | Fuente | Dirección | Qué contiene | Fecha de descarga |
 |---|---|---|---|
-| Resultados de las carreras | _Pendiente (Dani)_ | Puesto, dorsal, nombre, apellidos, puesto por sexo, puesto por categoría y tiempo | _Pendiente_ |
-| Inscritos en el circuito | _Pendiente (Dani)_ | Personas inscritas en el circuito completo | _Pendiente_ |
-| Reglamento del circuito | _Pendiente (Dani)_ | Categorías, distancias y normas | _Pendiente_ |
+| Resultados de las carreras | [corunacorre.com/gl/web/resultado/](https://corunacorre.com/gl/web/resultado/) (edición actual, `edicion-63`) | Puesto, dorsal, nombre, apellidos, puesto por sexo, puesto por categoría y tiempo | 4 de diciembre de 2026 |
+| Inscritos en el circuito | [corunacorre.com/gl/web/inscripcion/listado/](https://corunacorre.com/gl/web/inscripcion/listado/) | Nombre, apellidos y dorsal de las personas inscritas en el circuito completo | 4 de diciembre de 2026 |
+| Reglamento del circuito | [Reglamento 2026 (PDF)](https://ccnorte.com/uploads/eventos/liga-reglamento-69a1a19e9c6f3.pdf) | Calendario, categorías, puntuación y protección de datos | Consultado el 4 de diciembre de 2026 |
+
+**Datos obtenidos** (notebook `01_obtencion`):
+
+| Orden | Carrera | Páginas | Participaciones |
+|---|---|---|---|
+| 1 | Torre de Hércules | 60 | 1.489 |
+| 2 | Matogrande-Xuxán | 38 | 929 |
+| 3 | San Pedro de Visma | 32 | 795 |
+| 4 | Os Rosales | 35 | 875 |
+| 5 | Volta a Oza | 27 | 659 |
+| 6 | Ventorrillo | 26 | 643 |
+| 7 | Novo Mesoiro | 23 | 556 |
+| | **Total** | **241** | **5.946** |
+
+Lista de inscritos: 94 páginas, **2.345 personas**.
+
+**Cómo se obtienen:** el código parte del índice de resultados y sigue los enlaces (edición actual → lista de carreras → categoría Absoluta, localizada por el texto del enlace y no por su posición) y recorre todas las páginas siguiendo el enlace «Seguinte», sin saber de antemán cuántas hay. Para cada carrera se comprueba que el número de filas es coherente con el de páginas. Las funciones están en `src/descarga.py` y `src/corunacorre.py`.
 
 ## 2. Estructura del repositorio
 
@@ -47,7 +64,9 @@ p2-coruna-corre/
 │   ├── 02_calidade.ipynb      # Roberto
 │   ├── 03_integracion.ipynb   # Mateo
 │   └── 04_analise.ipynb       # Alex
-├── src/              # Funciones compartidas entre notebooks (descarga, normalización, HMAC...)
+├── src/              # Funciones compartidas entre notebooks
+│   ├── descarga.py       # Descarga responsable con caché en datos/raw/
+│   └── corunacorre.py    # Scraping de carreras, Absoluta e inscritos
 ├── output/
 │   ├── prensa/           # Tablas agregadas (se sube)
 │   ├── investigacion/    # Datos pseudonimizados (no se sube)
@@ -64,21 +83,44 @@ p2-coruna-corre/
 
 _Pendiente (Mateo): completar con los pasos definitivos._
 
-1. Clonar el repositorio y crear un entorno virtual:
+1. Clonar el repositorio y crear un entorno virtual en la raíz del proyecto:
 
-   ```bash
+   ```powershell
    python -m venv .venv
-   source .venv/Scripts/activate   # Windows (Git Bash)
-   pip install -r requirements.txt
    ```
 
-2. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado:
+2. Activarlo:
+
+   - **PowerShell:** si da un error de «ejecución de scripts deshabilitada», permitirlo solo en esa ventana con el primer comando:
+
+     ```powershell
+     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+     .venv\Scripts\Activate.ps1
+     ```
+
+   - **Git Bash:**
+
+     ```bash
+     source .venv/Scripts/activate
+     ```
+
+3. Instalar las dependencias. Usamos `python -m pip` en lugar de `pip` porque en Windows 11 *Smart App Control* puede bloquear `pip.exe`:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+   `pandas` está fijado en la versión 3.1.1 porque *Smart App Control* bloquea las DLL de la 3.1.2.
+
+4. En VS Code, al abrir un notebook, elegir el kernel `.venv` (arriba a la derecha).
+
+5. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado:
 
    ```bash
    cp .env.example .env
    ```
 
-3. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise`.
+6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise`.
 
 ## 4. Legalidade e protección de datos
 
