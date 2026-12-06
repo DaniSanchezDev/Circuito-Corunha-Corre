@@ -200,15 +200,52 @@ La tabla limpia se guarda en `datos/interim/carreiras_limpas.csv`. Lleva nombres
 
 ## 6. Decisiones de integración
 
-_Pendiente (Mateo)._
+Todo el proceso está en `03_integracion.ipynb` y las funciones en `src/integracion.py`.
 
-- **Unión de carreras:** _identificador y orden en el circuito._
-- **Inscritos en el circuito o por prueba:** _cómo se cruzan._
-- **¿El dorsal identifica siempre a la misma persona?:** _qué se comprobó._
-- **Clave de cada persona:** _dorsal o nombre normalizado (mayúsculas, sin tildes, sin espacios dobles)._
-- **Errores posibles:** _falsos positivos, falsos negativos y número de casos dudosos._
-- **Pseudonimización:** HMAC-SHA256 con la clave de `.env`.
-- **Comprobaciones:** _no se pierden ni se duplican filas al unir._
+### Unión de carreras
+
+`02_calidade` deja las 7 carreras en `datos/interim/carreiras_limpias.csv` con `orden` (orden en el circuito), `evento_id` y `carrera`. La integración comprueba que están las 16 columnas esperadas, que las columnas se eligen por nombre y no por posición, y que hay 7 carreras.
+
+### Inscrito en el circuito o por prueba
+
+Una participación se marca `circuito` solo si coinciden **el dorsal y el nombre normalizado** con una persona de la lista de inscritos. Si coincide una cosa pero no la otra, se marca `proba` y se anota el motivo. Resultado sobre las 5.946 participaciones:
+
+| Inscripción | Participaciones |
+|---|---|
+| `circuito` | 4.254 |
+| `proba` | 1.692 |
+| Dudas (`nome_sen_dorsal`) | 78 |
+| Dudas (`dorsal_sen_nome`) | 16 |
+
+### ¿El dorsal identifica siempre a la misma persona?
+
+No. En los resultados hay 1.918 dorsales distintos:
+
+| Comprobación | Dorsales |
+|---|---|
+| Aparecen en varias carreras | 1.283 |
+| Apuntan a más de un nombre | 316 |
+| Cambian de sexo (dos personas seguro) | 218 |
+| Repetidos dentro de la misma carrera | 0 |
+
+Por eso **el dorsal no se usa como identificador**: quien está inscrito mantiene su dorsal, pero quien corre por prueba recibe uno distinto en cada carrera.
+
+### Clave de cada persona y errores posibles
+
+La clave es el **nombre completo normalizado**: mayúsculas, sin tildes, guiones y apóstrofos convertidos en espacio y sin espacios dobles. Es el mismo criterio para todo el mundo, así que el O2 puede ligar la San Silvestre por nombre.
+
+- **Falsos positivos** (dos personas tomadas como una): si el mismo nombre aparece dos veces en una carrera o con dos sexos distintos, se marca `grupo_ambiguo`. Son **29 participaciones**. Las filas no se borran: Alex las excluye solo en las preguntas por persona (P4, P5 y P9).
+- **Falsos negativos** (la misma persona tomada como dos): **316** casos de mismo dorsal con nombre distinto y **2** nombres con las palabras cambiadas de orden. No se unen a mano: quedan contados.
+- **Casos dudosos del cruce con inscritos:** **94** (78 `nome_sen_dorsal` y 16 `dorsal_sen_nome`), que se tratan como `proba`.
+
+### Pseudonimización y comprobaciones
+
+Cada persona se sustituye por `persoa_id`, un **HMAC-SHA256 de 12 caracteres** calculado con la clave de `.env`. La clave no se comparte con quien recibe los datos.
+
+- `carreiras.csv`: una fila por carrera (7) con el reglamento, la distancia y la meteorología de cada día.
+- `participacions.csv`: **5.946 filas** (una por participación), **2.502 personas distintas**, sin nombres ni dorsales.
+- **1.114 personas inscritas** no corrieron ninguna carrera; se dejan en una tabla aparte (solo `persoa_id`) para el P4.
+- El cruce y las dos tablas conservan las 5.946 filas: no se pierde ni se duplica ninguna.
 
 ## 7. Análisis
 
