@@ -16,11 +16,13 @@ from src.integracion import (
     crear_carreiras,
     crear_participacions,
     cruzar_inscritos,
+    erratas_entre_persoas,
     guardar_limpio,
     inscritos_sin_correr,
     leer_chave,
     marcar_ambiguos,
     nome_completo,
+    nomes_con_categoria_distinta,
     normalizar_nome,
     perfil_inscritos,
     pseudonimizar,
@@ -376,3 +378,25 @@ def test_comparar_dorsal_sen_nome_cuenta_parecidos_y_distintos():
     c = comparar_dorsal_sen_nome(cruzado)
     assert c["parecidos"] == 1
     assert c["distintos"] == 1
+
+
+def test_erratas_entre_persoas_solo_mismo_sexo_categoria_y_una_carrera():
+    df = pd.DataFrame({
+        "orden": [1, 1, 1, 2, 3, 3],
+        "nombre": ["Luis", "Luis", "Ana", "Marta", "Marta", "Rosa"],
+        "apellidos": ["Gomez", "Gomes", "Perez", "Lopez", "Lopez", "Diaz"],
+        "sexo": ["M", "M", "F", "F", "F", "F"],
+        "categoria": ["SNR", "SNR", "SNR", "MS2", "MS2", "MS2"],
+    })
+    e = erratas_entre_persoas(df)
+    assert e["pares_parecidos"] == 1
+    assert e["persoas_comparadas"] == 4
+
+
+def test_nomes_con_categoria_distinta_cuenta_homonimos():
+    df = pd.DataFrame({
+        "nombre": ["Ana", "Ana", "Luis"],
+        "apellidos": ["Perez", "Perez", "Gomez"],
+        "categoria": ["SNR", "MS1", "SNR"],
+    })
+    assert nomes_con_categoria_distinta(df) == 1

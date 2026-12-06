@@ -469,3 +469,41 @@ def comparar_dorsal_sen_nome(cruzado, umbral=0.85):
         else:
             distintos += 1
     return {"parecidos": parecidos, "distintos": distintos}
+
+
+def erratas_entre_persoas(df, umbral=0.9):
+    """Cuenta pares de nombres muy parecidos entre personas distintas.
+
+    Solo compara dentro del mismo sexo y categoria, y solo personas que aparecen
+    en una unica carrera: asi no se compara a la misma persona consigo misma.
+    Devuelve recuentos, nunca nombres.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    df = df[df["nome_norm"] != ""]
+
+    carreiras = df.groupby("nome_norm")["orden"].nunique()
+    unha_vez = set(carreiras[carreiras == 1].index)
+
+    persoas = (
+        df[df["nome_norm"].isin(unha_vez)]
+        .drop_duplicates("nome_norm")[["nome_norm", "sexo", "categoria"]]
+        .dropna(subset=["sexo", "categoria"])
+    )
+
+    pares = 0
+    for _, grupo in persoas.groupby(["sexo", "categoria"]):
+        nomes = sorted(grupo["nome_norm"].tolist())
+        for i in range(len(nomes)):
+            for j in range(i + 1, len(nomes)):
+                if SequenceMatcher(None, nomes[i], nomes[j]).ratio() >= umbral:
+                    pares += 1
+    return {"pares_parecidos": pares, "persoas_comparadas": int(len(persoas))}
+
+
+def nomes_con_categoria_distinta(df):
+    """Cuenta nombres que aparecen con mas de una categoria (posibles homonimos)."""
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    por_nome = df[df["nome_norm"] != ""].groupby("nome_norm")["categoria"].nunique()
+    return int((por_nome > 1).sum())
