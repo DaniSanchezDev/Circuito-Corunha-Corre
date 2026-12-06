@@ -1,0 +1,277 @@
+"""Integración de las carreras con la lista de inscritos (apartado 4.5).
+
+Lo usa 03_integracion. La unión de las 7 carreras ya la deja 02_calidade en
+datos/interim/carreiras_limpas.csv; aquí se comprueba que trae las columnas
+esperadas y se cruza con la lista de inscritos.
+
+En esta parte (issue #7) se prepara carreiras.csv. La ligazón de personas y
+el HMAC van en la parte de la issue #8.
+"""
+
+import unicodedata
+from pathlib import Path
+
+import pandas as pd
+
+from src.limpeza import sen_persoais as _sen_persoais_limpeza
+
+# Columnas que tiene que traer carreiras_limpas.csv (las deja 02_calidade)
+COLUMNAS_LIMPIAS = [
+    "orden", "evento_id", "carrera", "puesto", "dorsal", "nombre", "apellidos",
+    "sexo", "posto_sexo", "categoria", "sexo_categoria", "posto_categoria",
+    "grupo_categoria", "sexo_non_coincide", "tempo_estado", "tempo_s",
+]
+
+# Columnas de la lista de inscritos (las deja 01_obtencion)
+COLUMNAS_INSCRITOS = ["pagina", "nombre", "apellidos", "dorsal"]
+
+# Columnas internas con el nombre normalizado: tampoco se muestran
+COLUMNAS_NOME = ["nome_norm", "nome_inscrito"]
+
+# Todas las columnas que no se pueden mostrar ni guardar en una entrega
+COLUMNAS_PERSOAIS_TODAS = ["nombre", "apellidos", "dorsal"] + COLUMNAS_NOME
+
+
+def comprobar_columnas(df, columnas, etiqueta="tabla"):
+    """Falla con un mensaje claro si a la tabla le falta alguna columna."""
+    faltan = [c for c in columnas if c not in df.columns]
+    if faltan:
+        raise ValueError(
+            f"{etiqueta}: faltan las columnas {faltan}. Columnas que hay: {list(df.columns)}"
+        )
+    return True
+
+
+def _minusculas(df):
+    """Copia la tabla con los nombres de columna en minúscula y sin espacios."""
+    df = df.copy()
+    df.columns = [c.strip().lower() for c in df.columns]
+    return df
+
+
+def cargar_limpias(ruta):
+    """Lee carreiras_limpas.csv y deja el texto limpio de espacios sobrantes.
+
+    Se leen todas las columnas como texto porque el dorsal es texto (no un número).
+    Las columnas se eligen por nombre, no por posición.
+    """
+    df = _minusculas(pd.read_csv(ruta, dtype="string"))
+    comprobar_columnas(df, COLUMNAS_LIMPIAS, "carreras limpias")
+    for col in ("carrera", "nombre", "apellidos", "dorsal"):
+        df[col] = df[col].str.strip()
+    df["orden"] = pd.to_numeric(df["orden"], errors="raise").astype(int)
+    df["evento_id"] = pd.to_numeric(df["evento_id"], errors="raise").astype(int)
+    return df
+
+
+def cargar_inscritos(ruta):
+    """Lee inscritos.csv (viene con Nombre, Apellidos y Dorsal en mayúscula)."""
+    df = _minusculas(pd.read_csv(ruta, dtype="string"))
+    comprobar_columnas(df, COLUMNAS_INSCRITOS, "inscritos")
+    for col in ("nombre", "apellidos", "dorsal"):
+        df[col] = df[col].str.strip()
+    return df
+
+
+# ---------------------------------------------------------------- nombres
+
+def _normalizar_un_nome(texto):
+    """Normaliza un nombre suelto: sin tildes, en mayúsculas y sin espacios dobles."""
+    texto = unicodedata.normalize("NFKD", str(texto))
+    # NFKD separa la tilde de la letra; se quitan los caracteres combinados
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    for separador in ("-", "'", "\u2019", "."):
+        texto = texto.replace(separador, " ")
+    return " ".join(texto.upper().split())
+
+
+def normalizar_nome(serie):
+    """Aplica la normalización a toda una columna de texto."""
+    return serie.fillna("").map(_normalizar_un_nome)
+
+
+def nome_completo(df, nome="nombre", apelidos="apellidos"):
+    """Nombre y apellidos en una sola columna ya normalizada."""
+    xuntos = df[nome].fillna("") + " " + df[apelidos].fillna("")
+    return normalizar_nome(xuntos)
+
+
+def tokens_ordenados(serie):
+    """Palabras del nombre en orden alfabético.
+
+    Sirve para ver si dos nombres solo cambian en el orden (PEREZ GARCIA /
+    GARCIA PEREZ): una vez ordenadas las palabras, coinciden.
+    """
+    return serie.map(lambda s: " ".join(sorted(str(s).split())))
+
+
+# ---------------------------------------------------------------- comprobaciones
+
+def comprobar_filas(antes, despues, etiqueta="merge"):
+    """Falla si al unir se pierden o se duplican filas.
+
+    Se le puede pasar la tabla (usa len) o directamente el numero de filas.
+    """
+    n_antes = antes if isinstance(antes, int) else len(antes)
+    n_despues = despues if isinstance(despues, int) else len(despues)
+    if n_antes != n_despues:
+        raise ValueError(f"{etiqueta}: se esperaban {n_antes} filas y hay {n_despues}")
+    return n_despues
+
+
+def sen_persoais(df):
+    """Quita nombres, apellidos, dorsal y los nombres normalizados internos.
+
+    Reutiliza la funcion de limpeza.py y quita tambien nome_norm y nome_inscrito.
+    """
+    df = _sen_persoais_limpeza(df)
+    return df.drop(columns=[c for c in COLUMNAS_NOME if c in df.columns])
+
+
+def comprobar_sen_persoais(df, etiqueta="tabla"):
+    """Falla si la tabla lleva datos personales.
+
+    Se llama antes de mostrar una tabla en el notebook o de guardarla.
+    """
+    atopadas = [c for c in COLUMNAS_PERSOAIS_TODAS if c in df.columns]
+    if atopadas:
+        raise ValueError(f"{etiqueta}: no se puede mostrar ni guardar con {atopadas}")
+    return True
+
+
+# ---------------------------------------------------------------- inscritos
+
+def perfil_inscritos(inscritos):
+    """Recuentos de calidad de la lista de inscritos (nunca devuelve nombres).
+
+    - dorsais_vacios: inscripciones sin dorsal.
+    - dorsais_duplicados: filas con un dorsal que ya aparecia antes.
+    - dorsais_ambiguos: dorsales que apuntan a mas de un nombre (no son fiables).
+    - nomes_duplicados: filas con un nombre normalizado repetido.
+    """
+    df = inscritos.copy()
+    df["nome_norm"] = nome_completo(df)
+    dorsais = df["dorsal"].fillna("")
+    nomes = df["nome_norm"]
+
+    con_dorsal = df[dorsais != ""]
+    nomes_por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
+
+    return {
+        "filas": len(df),
+        "dorsais_vacios": int((dorsais == "").sum()),
+        "dorsais_duplicados": int(con_dorsal["dorsal"].duplicated().sum()),
+        "dorsais_ambiguos": int((nomes_por_dorsal > 1).sum()),
+        "nomes_duplicados": int(nomes[nomes != ""].duplicated().sum()),
+        "nomes_vacios": int((nomes == "").sum()),
+    }
+
+
+# ---------------------------------------------------------------- cruce
+
+def cruzar_inscritos(limpias, inscritos):
+    """Marca cada participacion como 'circuito' o 'proba'.
+
+    Se considera 'circuito' solo si coinciden el dorsal y el nombre normalizado.
+    Si coincide una cosa pero no la otra (o el dorsal apunta a dos nombres), se
+    marca 'proba' y se anota el motivo en la columna 'dudoso'. Esos casos se
+    cuentan y se documentan, no se borran.
+    """
+    limpias = limpias.copy()
+    limpias["nome_norm"] = nome_completo(limpias)
+
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    con_dorsal = ins[ins["dorsal"].fillna("") != ""]
+
+    # Un dorsal que apunta a mas de un nombre no sirve para confirmar nada
+    nomes_por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
+    dorsais_ambiguos = nomes_por_dorsal[nomes_por_dorsal > 1].index
+
+    # Una sola fila por dorsal (los repetidos con el mismo nombre se juntan)
+    lookup = (
+        con_dorsal[~con_dorsal["dorsal"].isin(dorsais_ambiguos)][["dorsal", "nome_norm"]]
+        .drop_duplicates("dorsal")
+        .rename(columns={"nome_norm": "nome_inscrito"})
+    )
+
+    cruzado = limpias.merge(lookup, on="dorsal", how="left", validate="many_to_one")
+    comprobar_filas(limpias, cruzado, "cruce con inscritos")
+
+    dorsal_en_inscritos = (
+        cruzado["nome_inscrito"].notna() | cruzado["dorsal"].isin(dorsais_ambiguos)
+    )
+    nome_en_inscritos = cruzado["nome_norm"].isin(set(ins["nome_norm"]))
+    coincide = cruzado["nome_norm"] == cruzado["nome_inscrito"]
+
+    cruzado["inscricion"] = "proba"
+    cruzado.loc[coincide, "inscricion"] = "circuito"
+
+    # Motivo del caso dudoso (solo un codigo, sin datos personales)
+    dudoso = pd.Series(pd.NA, index=cruzado.index, dtype="string")
+    dudoso[dorsal_en_inscritos & ~coincide] = "dorsal_sen_nome"
+    dudoso[~dorsal_en_inscritos & nome_en_inscritos] = "nome_sen_dorsal"
+    dudoso[cruzado["dorsal"].isin(dorsais_ambiguos)] = "dorsal_ambiguo"
+    cruzado["dudoso"] = dudoso
+
+    return cruzado
+
+
+# ---------------------------------------------------------------- carreiras
+
+def crear_carreiras(regulamento, cruzado, meteoroloxia=None):
+    """Una fila por carrera con el reglamento y los recuentos de participacion.
+
+    La meteorologia es opcional: solo se une si se pasa una tabla con columna
+    'orden'. Asi no dependemos del formato exacto del fichero de Dani.
+    """
+    carreiras = regulamento.rename(
+        columns={"orde": "orden", "id_evento": "evento_id", "carreira": "carrera"}
+    ).copy()
+    comprobar_columnas(
+        carreiras,
+        ["orden", "evento_id", "carrera", "data", "distancia_absoluta_m"],
+        "reglamento",
+    )
+
+    resumo = (
+        cruzado.groupby("orden")
+        .agg(
+            participantes=("puesto", "size"),
+            inscritos=("inscricion", lambda s: int((s == "circuito").sum())),
+            por_proba=("inscricion", lambda s: int((s == "proba").sum())),
+            mulleres=("sexo", lambda s: int((s == "F").sum())),
+            homes=("sexo", lambda s: int((s == "M").sum())),
+            sen_sexo=("sexo", lambda s: int(s.isna().sum())),
+        )
+        .reset_index()
+    )
+
+    antes = len(carreiras)
+    carreiras = carreiras.merge(resumo, on="orden", how="left", validate="one_to_one")
+    comprobar_filas(antes, carreiras, "carreiras")
+
+    if meteoroloxia is not None:
+        # El CSV de meteorologia usa 'orde'; se aceptan las dos formas.
+        meteo = meteoroloxia.rename(columns={"orde": "orden"}).copy()
+        comprobar_columnas(meteo, ["orden"], "meteoroloxia")
+        # Solo las columnas nuevas de verdad: fuera los identificadores y los
+        # duplicados con otro nombre ('id_evento', 'carreira', 'data').
+        repetidas = {"orden", "id_evento", "carreira", "data"}
+        novas = [c for c in meteo.columns if c not in repetidas and c not in carreiras.columns]
+        antes = len(carreiras)
+        carreiras = carreiras.merge(
+            meteo[["orden"] + novas], on="orden", how="left", validate="one_to_one"
+        )
+        comprobar_filas(antes, carreiras, "meteoroloxia")
+
+    return carreiras
+
+
+def guardar_limpio(df, ruta):
+    """Guarda el CSV comprobando antes que no lleva datos personales."""
+    comprobar_sen_persoais(df, "fichero a guardar")
+    ruta = Path(ruta)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(ruta, index=False, encoding="utf-8")
+    return ruta
