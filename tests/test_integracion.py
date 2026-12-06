@@ -9,6 +9,7 @@ from src.integracion import (
     comprobar_columnas,
     comprobar_filas,
     comprobar_sen_persoais,
+    cruzar_inscritos,
     nome_completo,
     normalizar_nome,
     perfil_inscritos,
@@ -117,3 +118,40 @@ def test_perfil_inscritos_cuenta_los_problemas():
     assert p["dorsais_duplicados"] == 2
     assert p["dorsais_ambiguos"] == 1
     assert p["nomes_duplicados"] == 2
+
+
+def test_cruzar_inscritos_marca_circuito_proba_y_motivos_de_duda():
+    limpias = pd.DataFrame({
+        "orden": [1, 1, 2, 2, 3],
+        "puesto": ["1", "2", "1", "2", "1"],
+        "dorsal": ["100", "200", "300", "999", "500"],
+        "nombre": ["Ana", "Luis", "Maria", "Xurxo", "Xiana"],
+        "apellidos": ["Perez", "Gomez", "Lopez", "Vazquez", "Vaz"],
+        "sexo": ["F", "M", "F", "F", "F"],
+    })
+    inscritos = pd.DataFrame({
+        "pagina": ["1"] * 5,
+        "nombre": ["Ana", "Pedro", "Maria", "Rosa", "Mario"],
+        "apellidos": ["Perez", "Ruiz", "Lopez", "Diaz", "Diaz"],
+        "dorsal": ["100", "200", "400", "500", "500"],
+    })
+
+    cruzado = cruzar_inscritos(limpias, inscritos)
+    assert len(cruzado) == len(limpias)
+    assert list(cruzado["inscricion"]) == ["circuito", "proba", "proba", "proba", "proba"]
+    assert list(cruzado["dudoso"].fillna("")) == [
+        "", "dorsal_sen_nome", "nome_sen_dorsal", "", "dorsal_ambiguo",
+    ]
+
+
+def test_cruzar_inscritos_no_duplica_filas_con_dorsal_repetido():
+    limpias = pd.DataFrame({"dorsal": ["1"], "nombre": ["Ana"], "apellidos": ["Perez"]})
+    inscritos = pd.DataFrame({
+        "pagina": ["1", "2"],
+        "nombre": ["Ana", "Ana"],
+        "apellidos": ["Perez", "Perez"],
+        "dorsal": ["1", "1"],
+    })
+    cruzado = cruzar_inscritos(limpias, inscritos)
+    assert len(cruzado) == 1
+    assert cruzado["inscricion"].iloc[0] == "circuito"

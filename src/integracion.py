@@ -164,3 +164,53 @@ def perfil_inscritos(inscritos):
         "nomes_duplicados": int(nomes[nomes != ""].duplicated().sum()),
         "nomes_vacios": int((nomes == "").sum()),
     }
+
+
+# ---------------------------------------------------------------- cruce
+
+def cruzar_inscritos(limpias, inscritos):
+    """Marca cada participacion como 'circuito' o 'proba'.
+
+    Se considera 'circuito' solo si coinciden el dorsal y el nombre normalizado.
+    Si coincide una cosa pero no la otra (o el dorsal apunta a dos nombres), se
+    marca 'proba' y se anota el motivo en la columna 'dudoso'. Esos casos se
+    cuentan y se documentan, no se borran.
+    """
+    limpias = limpias.copy()
+    limpias["nome_norm"] = nome_completo(limpias)
+
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    con_dorsal = ins[ins["dorsal"].fillna("") != ""]
+
+    # Un dorsal que apunta a mas de un nombre no sirve para confirmar nada
+    nomes_por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
+    dorsais_ambiguos = nomes_por_dorsal[nomes_por_dorsal > 1].index
+
+    # Una sola fila por dorsal (los repetidos con el mismo nombre se juntan)
+    lookup = (
+        con_dorsal[~con_dorsal["dorsal"].isin(dorsais_ambiguos)][["dorsal", "nome_norm"]]
+        .drop_duplicates("dorsal")
+        .rename(columns={"nome_norm": "nome_inscrito"})
+    )
+
+    cruzado = limpias.merge(lookup, on="dorsal", how="left", validate="many_to_one")
+    comprobar_filas(limpias, cruzado, "cruce con inscritos")
+
+    dorsal_en_inscritos = (
+        cruzado["nome_inscrito"].notna() | cruzado["dorsal"].isin(dorsais_ambiguos)
+    )
+    nome_en_inscritos = cruzado["nome_norm"].isin(set(ins["nome_norm"]))
+    coincide = cruzado["nome_norm"] == cruzado["nome_inscrito"]
+
+    cruzado["inscricion"] = "proba"
+    cruzado.loc[coincide, "inscricion"] = "circuito"
+
+    # Motivo del caso dudoso (solo un codigo, sin datos personales)
+    dudoso = pd.Series(pd.NA, index=cruzado.index, dtype="string")
+    dudoso[dorsal_en_inscritos & ~coincide] = "dorsal_sen_nome"
+    dudoso[~dorsal_en_inscritos & nome_en_inscritos] = "nome_sen_dorsal"
+    dudoso[cruzado["dorsal"].isin(dorsais_ambiguos)] = "dorsal_ambiguo"
+    cruzado["dudoso"] = dudoso
+
+    return cruzado
