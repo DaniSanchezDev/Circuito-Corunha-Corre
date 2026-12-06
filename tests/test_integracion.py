@@ -9,7 +9,9 @@ from src.integracion import (
     comprobar_columnas,
     comprobar_filas,
     comprobar_sen_persoais,
+    crear_carreiras,
     cruzar_inscritos,
+    guardar_limpio,
     nome_completo,
     normalizar_nome,
     perfil_inscritos,
@@ -155,3 +157,54 @@ def test_cruzar_inscritos_no_duplica_filas_con_dorsal_repetido():
     cruzado = cruzar_inscritos(limpias, inscritos)
     assert len(cruzado) == 1
     assert cruzado["inscricion"].iloc[0] == "circuito"
+
+
+def _regulamento_inventado():
+    return pd.DataFrame({
+        "orde": [1, 2], "id_evento": [3210, 3211], "carreira": ["Carrera A", "Carrera B"],
+        "data": ["2026-03-14", "2026-04-12"], "distancia_absoluta_m": [6625, 6540],
+        "url_evento": ["u1", "u2"], "observacions": ["", ""],
+    })
+
+
+def _cruzado_inventado():
+    return pd.DataFrame({
+        "orden": [1, 1, 2],
+        "puesto": ["1", "2", "1"],
+        "dorsal": ["1", "2", "3"],
+        "nombre": ["Ana", "Luis", "Rosa"],
+        "apellidos": ["Perez", "Gomez", "Diaz"],
+        "sexo": ["F", "M", "F"],
+        "inscricion": ["circuito", "proba", "circuito"],
+    })
+
+
+def test_crear_carreiras_renombra_y_cuenta_sin_cambiar_filas():
+    carreiras = crear_carreiras(_regulamento_inventado(), _cruzado_inventado())
+    assert len(carreiras) == 2
+    assert "orden" in carreiras.columns and "orde" not in carreiras.columns
+    assert list(carreiras["participantes"]) == [2, 1]
+    assert list(carreiras["inscritos"]) == [1, 1]
+    assert list(carreiras["por_proba"]) == [1, 0]
+    assert list(carreiras["mulleres"]) == [1, 1]
+    assert list(carreiras["homes"]) == [1, 0]
+
+
+def test_crear_carreiras_une_meteorologia_solo_si_se_pasa():
+    meteo = pd.DataFrame({
+        "orden": [1, 2], "temperatura_c": [12.5, 15.0], "precipitacion_mm": [0.0, 3.2],
+    })
+    carreiras = crear_carreiras(_regulamento_inventado(), _cruzado_inventado(), meteo)
+    assert "temperatura_c" in carreiras.columns
+    assert len(carreiras) == 2
+
+    with pytest.raises(ValueError):
+        crear_carreiras(_regulamento_inventado(), _cruzado_inventado(), pd.DataFrame({"dia": [1, 2]}))
+
+
+def test_guardar_limpio_escribe_y_falla_con_datos_personales(tmp_path):
+    ruta = guardar_limpio(pd.DataFrame({"orden": [1], "sexo": ["F"]}), tmp_path / "carreiras.csv")
+    assert ruta.exists()
+
+    with pytest.raises(ValueError):
+        guardar_limpio(pd.DataFrame({"orden": [1], "dorsal": ["1"]}), tmp_path / "mal.csv")

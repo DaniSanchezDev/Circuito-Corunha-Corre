@@ -9,6 +9,7 @@ el HMAC van en la parte de la issue #8.
 """
 
 import unicodedata
+from pathlib import Path
 
 import pandas as pd
 
@@ -214,3 +215,55 @@ def cruzar_inscritos(limpias, inscritos):
     cruzado["dudoso"] = dudoso
 
     return cruzado
+
+
+# ---------------------------------------------------------------- carreiras
+
+def crear_carreiras(regulamento, cruzado, meteoroloxia=None):
+    """Una fila por carrera con el reglamento y los recuentos de participacion.
+
+    La meteorologia es opcional: solo se une si se pasa una tabla con columna
+    'orden'. Asi no dependemos del formato exacto del fichero de Dani.
+    """
+    carreiras = regulamento.rename(
+        columns={"orde": "orden", "id_evento": "evento_id", "carreira": "carrera"}
+    ).copy()
+    comprobar_columnas(
+        carreiras,
+        ["orden", "evento_id", "carrera", "data", "distancia_absoluta_m"],
+        "reglamento",
+    )
+
+    resumo = (
+        cruzado.groupby("orden")
+        .agg(
+            participantes=("puesto", "size"),
+            inscritos=("inscricion", lambda s: int((s == "circuito").sum())),
+            por_proba=("inscricion", lambda s: int((s == "proba").sum())),
+            mulleres=("sexo", lambda s: int((s == "F").sum())),
+            homes=("sexo", lambda s: int((s == "M").sum())),
+            sen_sexo=("sexo", lambda s: int(s.isna().sum())),
+        )
+        .reset_index()
+    )
+
+    antes = len(carreiras)
+    carreiras = carreiras.merge(resumo, on="orden", how="left", validate="one_to_one")
+    comprobar_filas(antes, carreiras, "carreiras")
+
+    if meteoroloxia is not None:
+        comprobar_columnas(meteoroloxia, ["orden"], "meteoroloxia")
+        antes = len(carreiras)
+        carreiras = carreiras.merge(meteoroloxia, on="orden", how="left", validate="one_to_one")
+        comprobar_filas(antes, carreiras, "meteoroloxia")
+
+    return carreiras
+
+
+def guardar_limpio(df, ruta):
+    """Guarda el CSV comprobando antes que no lleva datos personales."""
+    comprobar_sen_persoais(df, "fichero a guardar")
+    ruta = Path(ruta)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(ruta, index=False, encoding="utf-8")
+    return ruta
