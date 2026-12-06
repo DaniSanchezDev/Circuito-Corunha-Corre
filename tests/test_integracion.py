@@ -417,6 +417,31 @@ def test_regra_nome_sen_dorsal_cuenta_antes_despues_y_sen_circuito():
     assert t.loc[2, "sen_circuito"] == 1
 
 
+def test_crear_participacions_falla_si_dos_nombres_dan_el_mismo_codigo(monkeypatch):
+    import src.integracion as integracion
+
+    cruzado = pd.DataFrame({
+        "orden": [1, 2],
+        "evento_id": [3210, 3211],
+        "dorsal": ["1", "2"],
+        "nombre": ["Ana", "Luis"],
+        "apellidos": ["Perez", "Gomez"],
+        "sexo": ["F", "M"],
+        "categoria": ["SNR", "MS1"],
+        "grupo_categoria": ["Idade", "Idade"],
+        "posto_sexo": [1, 1],
+        "posto_categoria": [1, 1],
+        "puesto": [1, 1],
+        "tempo_s": [1230.0, 1300.0],
+        "tempo_estado": ["ok", "ok"],
+        "inscricion": ["circuito", "proba"],
+        "dudoso": [None, None],
+    })
+    monkeypatch.setattr(integracion, "pseudonimizar", lambda clave, chave: "codigo_fijo")
+    with pytest.raises(ValueError):
+        integracion.crear_participacions(cruzado, "clave1")
+
+
 def test_inscritos_sin_correr_parecidos_cuenta_nombres_similares():
     inscritos = pd.DataFrame({
         "nombre": ["Ana", "Luis", "Rosa", "Mario"],
