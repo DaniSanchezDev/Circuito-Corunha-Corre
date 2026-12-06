@@ -154,18 +154,49 @@ Revisado el 4 de diciembre de 2026.
 
 ## 5. Informe de calidad y decisiones de limpieza
 
-_Pendiente (Roberto)._
+_Responsable: Roberto · Notebook: `notebooks/02_calidade.ipynb` · Funciones: `src/limpeza.py`_
 
-| Problema | Dimensión | Carreras afectadas | Filas | Cómo se detectó | Qué se decidió |
+### Cómo lo hicimos
+
+1. **Quitamos nombre y apellidos antes de inspeccionar nada.** El dorsal se usa solo para contar duplicados y nunca se muestra en las salidas.
+2. **Perfil de cada carrera con pandas** (`perfil_todas`). Para cada una de las 7 carreras se cuentan:
+   - **Completitud:** celdas vacías.
+   - **Validez:** formatos con expresiones regulares (`M-3`, `MS2M-1`, `HH:MM:SS`), códigos de categoría fuera de las del reglamento y tiempos imposibles.
+   - **Consistencia:** valores equivalentes escritos distinto (espacios, mayúsculas), puestos por sexo seguidos y sexo de la categoría igual al de `P. Sexo`.
+   - **Unicidad:** filas duplicadas, dorsales repetidos y puestos sin huecos ni repetidos.
+   - **Exactitud:** que nadie más lento quede por delante de alguien más rápido.
+3. **Tiempos imposibles:** un ritmo más rápido de 2:30 min/km (más rápido que el récord del mundo) o más lento de 15 min/km, usando la distancia del reglamento (`datos/externos/regulamento_carreiras.csv`). Si no hay distancia, se usan 10 min y 2 h.
+
+### Resultado
+
+Las 7 carreras suman **5.946 filas**. Los datos están bastante limpios: no hay celdas vacías, filas ni dorsales duplicados, tiempos con otro formato, sexos que no coincidan entre columnas ni tiempos desordenados respecto al puesto.
+
+| Problema | Dimensión | Carreras | Filas | Cómo se detectó | Qué se decidió |
 |---|---|---|---|---|---|
-| | | | | | |
+| Sexo `—` y categoría `NO-n` («SIN CATEGORIA» en la web) | Completitud / validez | 1, 2, 3, 5, 7 | 18 | Regex de formato en `P. Sexo` y `P. Categoria` | Se mantienen; `sexo` vacío y grupo «Sen categoría»; fuera de los análisis por sexo y edad |
+| Tiempos de más de 10 h (probablemente la hora de llegada: la carrera salía a las 10:00) | Exactitud | 5 | 3 | Ritmo > 15 min/km con la distancia del reglamento | Se marcan `imposible` y `tempo_s` queda vacío; no se corrigen; su puesto no es fiable |
+| Categoría «ESP» (Especial) | Validez | 1, 5, 6, 7 | 4 | Códigos fuera de SUB20…MS4 | Se mantienen; cuentan por sexo, no por categoría de edad |
+| Falta un puesto general y uno por sexo | Unicidad | 1, 2, 3 | 1 por carrera (puestos 500, 238 y 182; todos hombres) | Los puestos no van 1…N sin huecos | No se inventan filas ni se renumeran; se usa el puesto publicado |
+| Vacíos, duplicados, sexos que no coinciden, tiempos desordenados | Todas | — | 0 | Perfil completo de las 7 carreras | Comprobado, no requiere acción |
 
-Decisiones de limpieza:
+### Limpieza
 
-- **Puesto por sexo** (`M-3`): _cómo se separa._
-- **Puesto por categoría** (`MS2M-1`): _cómo se separa y comprobación del sexo._
-- **Tiempos**: _conversión a segundos y cómo se marcan los que faltan o son imposibles._
-- **Categorías especiales** («Especial», «Sen categoría»): _qué se decidió._
+La función `limpar_carreiras` **no borra ninguna fila** (entran 5.946 y salen 5.946):
+
+- `P. Sexo` (`M-3`) se separa en `sexo` y `posto_sexo`.
+- `P. Categoria` (`MS2M-1`) se separa en `categoria`, `sexo_categoria` y `posto_categoria`. La columna `sexo_non_coincide` marca si no cuadra con `sexo` (no hay ningún caso).
+- `Tempo` se convierte a segundos en `tempo_s`, con una columna `tempo_estado` que vale `ok`, `falta`, `formato_invalido` o `imposible`.
+- `grupo_categoria` vale `Idade` (SUB20, SUB23, SNR, MS1–MS4), `Especial` o `Sen categoría`.
+
+### Decisiones
+
+- **No se borra ninguna fila:** todas las personas corrieron, así que cuentan para la participación y para la ligazón entre carreras.
+- **Tiempos que faltan o son imposibles:** se marcan y no se borran. `tempo_s` queda vacío, así que no entran en las preguntas de tiempos (P8 y P9). Los tres tiempos de más de 10 h no se corrigen restando la hora de salida porque es una hipótesis que no podemos confirmar.
+- **«Sen categoría» (`NO`):** cuentan en la participación total de cada carrera, pero no en los análisis por sexo ni por categoría de edad, porque no sabemos ninguna de las dos cosas.
+- **«Especial»:** cuenta por sexo, pero no dentro de las categorías de edad.
+- **Puestos que faltan:** lo más probable es que alguien fuese retirado o descalificado después de publicarse la clasificación. Usamos el puesto tal como lo publica la web.
+
+La tabla limpia se guarda en `datos/interim/carreiras_limpas.csv`. Lleva nombres y dorsal porque Mateo los necesita para ligar a las personas, y por eso esa carpeta no se sube al repositorio. Las funciones están en `src/limpeza.py` para reutilizarlas en el O3 sin duplicar código.
 
 ## 6. Decisiones de integración
 
