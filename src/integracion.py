@@ -8,12 +8,18 @@ En esta parte (issue #7) se prepara carreiras.csv. La ligazón de personas y
 el HMAC van en la parte de la issue #8.
 """
 
+import hashlib
+import hmac
 import unicodedata
 from pathlib import Path
 
 import pandas as pd
+from dotenv import dotenv_values
 
 from src.limpeza import sen_persoais as _sen_persoais_limpeza
+
+# Raiz del repositorio: la carpeta que contiene src/
+RAIZ = Path(__file__).resolve().parents[1]
 
 # Columnas que tiene que traer carreiras_limpas.csv (las deja 02_calidade)
 COLUMNAS_LIMPIAS = [
@@ -267,3 +273,71 @@ def guardar_limpio(df, ruta):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(ruta, index=False, encoding="utf-8")
     return ruta
+
+
+# ---------------------------------------------------------------- clave y HMAC
+
+CHAVE_EXEMPLO = "pon_aqui_la_clave_secreta"
+
+
+def leer_chave(ruta=None):
+    """Lee CHAVE_HMAC del .env (por defecto, el de la raiz del repositorio).
+
+    Falla si no existe, si esta vacia o si sigue el valor de ejemplo: con una
+    clave mala los codigos no servirian y ademas no se podrian reproducir.
+    """
+    ruta = Path(ruta) if ruta is not None else RAIZ / ".env"
+    if not ruta.exists():
+        raise FileNotFoundError(
+            f"No existe {ruta}. Copia .env.example como .env y pon la clave del grupo."
+        )
+    valores = dotenv_values(ruta)
+    chave = (valores.get("CHAVE_HMAC") or "").strip()
+    if not chave or chave == CHAVE_EXEMPLO:
+        raise ValueError("CHAVE_HMAC esta vacia o es el valor de ejemplo de .env.example")
+    return chave
+
+
+def pseudonimizar(clave_persoa, chave):
+    """Codigo de 12 caracteres con HMAC-SHA256 a partir de la clave de la persona."""
+    if not chave:
+        raise ValueError("La clave HMAC no puede estar vacia")
+    return hmac.new(
+        chave.encode("utf-8"), str(clave_persoa).encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:12]
+
+
+def comprobar_colisions(codigos):
+    """Cuenta codigos repetidos. Con claves de persona distintas deberia ser 0."""
+    return int(pd.Series(list(codigos)).duplicated().sum())
+
+
+# ---------------------------------------------------------------- dorsal
+
+def comprobar_dorsal(df):
+    """Comprueba si el dorsal identifica siempre a la misma persona.
+
+    Devuelve solo recuentos: cuantos dorsales aparecen en varias carreras, cuantos
+    apuntan a mas de un nombre y cuantos cambian de sexo (dos sexos con el mismo
+    dorsal son seguro dos personas). Tambien cuenta dorsales repetidos dentro de
+    una misma carrera.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    con_dorsal = df[df["dorsal"].fillna("") != ""]
+
+    por_dorsal = con_dorsal.groupby("dorsal")
+    carreiras = por_dorsal["orden"].nunique()
+    nomes = por_dorsal["nome_norm"].nunique()
+    sexos = por_dorsal["sexo"].nunique()
+
+    return {
+        "filas": len(df),
+        "dorsais_distintos": int(con_dorsal["dorsal"].nunique()),
+        "dorsais_en_varias_carreras": int((carreiras > 1).sum()),
+        "dorsais_con_varios_nomes": int((nomes > 1).sum()),
+        "dorsais_con_sexo_distinto": int((sexos > 1).sum()),
+        "dorsais_repetidos_na_mesma_carrera": int(
+            con_dorsal.duplicated(["orden", "dorsal"]).sum()
+        ),
+    }

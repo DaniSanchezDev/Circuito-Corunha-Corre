@@ -6,15 +6,19 @@ import pytest
 from src.integracion import (
     cargar_inscritos,
     cargar_limpias,
+    comprobar_colisions,
     comprobar_columnas,
+    comprobar_dorsal,
     comprobar_filas,
     comprobar_sen_persoais,
     crear_carreiras,
     cruzar_inscritos,
     guardar_limpio,
+    leer_chave,
     nome_completo,
     normalizar_nome,
     perfil_inscritos,
+    pseudonimizar,
     sen_persoais,
     tokens_ordenados,
 )
@@ -208,3 +212,57 @@ def test_guardar_limpio_escribe_y_falla_con_datos_personales(tmp_path):
 
     with pytest.raises(ValueError):
         guardar_limpio(pd.DataFrame({"orden": [1], "dorsal": ["1"]}), tmp_path / "mal.csv")
+
+
+# ---------------------------------------------------------------- clave y HMAC
+
+def test_leer_chave_lee_y_valida(tmp_path):
+    ruta = tmp_path / ".env"
+    ruta.write_text("CHAVE_HMAC=clave_de_prueba\n", encoding="utf-8")
+    assert leer_chave(ruta) == "clave_de_prueba"
+
+    ruta.write_text("CHAVE_HMAC=pon_aqui_la_clave_secreta\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        leer_chave(ruta)
+
+    ruta.write_text("OTRA_COSA=1\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        leer_chave(ruta)
+
+    with pytest.raises(FileNotFoundError):
+        leer_chave(tmp_path / "no_existe.env")
+
+
+def test_pseudonimizar_es_estable_y_distinto():
+    a = pseudonimizar("ANA PEREZ", "clave1")
+    b = pseudonimizar("ANA PEREZ", "clave1")
+    c = pseudonimizar("LUIS GOMEZ", "clave1")
+    d = pseudonimizar("ANA PEREZ", "clave2")
+    assert a == b
+    assert a != c
+    assert a != d
+    assert len(a) == 12
+    with pytest.raises(ValueError):
+        pseudonimizar("ANA PEREZ", "")
+
+
+def test_comprobar_colisions_cuenta_repetidos():
+    assert comprobar_colisions(["a", "b", "c"]) == 0
+    assert comprobar_colisions(["a", "a", "b"]) == 1
+
+
+def test_comprobar_dorsal_detecta_conflictos():
+    df = pd.DataFrame({
+        "orden": [1, 2, 1, 2, 1, 2, 1, 1],
+        "dorsal": ["1", "1", "2", "2", "3", "3", "4", "4"],
+        "nombre": ["Ana", "Ana", "Luis", "Maria", "Rosa", "Rosa", "Mario", "Mario"],
+        "apellidos": ["Perez", "Perez", "Gomez", "Lopez", "Diaz", "Diaz", "Vaz", "Vaz"],
+        "sexo": ["F", "F", "M", "F", "F", "M", "M", "M"],
+    })
+    d = comprobar_dorsal(df)
+    assert d["filas"] == 8
+    assert d["dorsais_distintos"] == 4
+    assert d["dorsais_en_varias_carreras"] == 3
+    assert d["dorsais_con_varios_nomes"] == 1
+    assert d["dorsais_con_sexo_distinto"] == 2
+    assert d["dorsais_repetidos_na_mesma_carrera"] == 1
