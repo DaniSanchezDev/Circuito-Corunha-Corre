@@ -3,7 +3,14 @@
 import pandas as pd
 import pytest
 
-from src.integracion import cargar_inscritos, cargar_limpias, comprobar_columnas
+from src.integracion import (
+    cargar_inscritos,
+    cargar_limpias,
+    comprobar_columnas,
+    nome_completo,
+    normalizar_nome,
+    tokens_ordenados,
+)
 
 COLUMNAS = [
     "orden", "evento_id", "carrera", "puesto", "dorsal", "nombre", "apellidos",
@@ -51,3 +58,21 @@ def test_cargar_inscritos_pasa_las_columnas_a_minuscula_y_dorsal_es_texto(tmp_pa
     df = cargar_inscritos(ruta)
     assert list(df.columns) == ["pagina", "nombre", "apellidos", "dorsal"]
     assert df["dorsal"].iloc[0] == "0100"
+
+
+def test_normalizar_nome_quita_tildes_espacios_y_signos():
+    serie = pd.Series(["  García   Pérez ", "Núñez", "O'Neil", "Pérez-López", ""])
+    assert list(normalizar_nome(serie)) == [
+        "GARCIA PEREZ", "NUNEZ", "O NEIL", "PEREZ LOPEZ", "",
+    ]
+
+
+def test_nome_completo_junta_nombre_y_apellidos():
+    df = pd.DataFrame({"nombre": ["Ana"], "apellidos": ["Pérez García"]})
+    assert nome_completo(df).iloc[0] == "ANA PEREZ GARCIA"
+
+
+def test_tokens_ordenados_igual_aunque_cambie_el_orden():
+    serie = pd.Series(["PEREZ GARCIA", "GARCIA PEREZ"])
+    a, b = tokens_ordenados(serie)
+    assert a == b == "GARCIA PEREZ"

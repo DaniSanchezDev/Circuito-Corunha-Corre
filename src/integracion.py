@@ -8,6 +8,8 @@ En esta parte (issue #7) se prepara carreiras.csv. La ligazón de personas y
 el HMAC van en la parte de la issue #8.
 """
 
+import unicodedata
+
 import pandas as pd
 
 # Columnas que tiene que traer carreiras_limpias.csv (las deja 02_calidade)
@@ -60,3 +62,35 @@ def cargar_inscritos(ruta):
     for col in ("nombre", "apellidos", "dorsal"):
         df[col] = df[col].str.strip()
     return df
+
+
+# ---------------------------------------------------------------- nombres
+
+def _normalizar_un_nome(texto):
+    """Normaliza un nombre suelto: sin tildes, en mayúsculas y sin espacios dobles."""
+    texto = unicodedata.normalize("NFKD", str(texto))
+    # NFKD separa la tilde de la letra; se quitan los caracteres combinados
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    for separador in ("-", "'", "\u2019", "."):
+        texto = texto.replace(separador, " ")
+    return " ".join(texto.upper().split())
+
+
+def normalizar_nome(serie):
+    """Aplica la normalización a toda una columna de texto."""
+    return serie.fillna("").map(_normalizar_un_nome)
+
+
+def nome_completo(df, nome="nombre", apelidos="apellidos"):
+    """Nombre y apellidos en una sola columna ya normalizada."""
+    xuntos = df[nome].fillna("") + " " + df[apelidos].fillna("")
+    return normalizar_nome(xuntos)
+
+
+def tokens_ordenados(serie):
+    """Palabras del nombre en orden alfabético.
+
+    Sirve para ver si dos nombres solo cambian en el orden (PEREZ GARCIA /
+    GARCIA PEREZ): una vez ordenadas las palabras, coinciden.
+    """
+    return serie.map(lambda s: " ".join(sorted(str(s).split())))
