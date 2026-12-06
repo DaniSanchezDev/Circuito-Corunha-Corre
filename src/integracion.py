@@ -1,7 +1,7 @@
 """Integración de las carreras con la lista de inscritos (apartado 4.5).
 
 Lo usa 03_integracion. La unión de las 7 carreras ya la deja 02_calidade en
-datos/interim/carreiras_limpias.csv; aquí se comprueba que trae las columnas
+datos/interim/carreiras_limpas.csv; aquí se comprueba que trae las columnas
 esperadas y se cruza con la lista de inscritos.
 
 En esta parte (issue #7) se prepara carreiras.csv. La ligazón de personas y
@@ -15,7 +15,7 @@ import pandas as pd
 
 from src.limpeza import sen_persoais as _sen_persoais_limpeza
 
-# Columnas que tiene que traer carreiras_limpias.csv (las deja 02_calidade)
+# Columnas que tiene que traer carreiras_limpas.csv (las deja 02_calidade)
 COLUMNAS_LIMPIAS = [
     "orden", "evento_id", "carrera", "puesto", "dorsal", "nombre", "apellidos",
     "sexo", "posto_sexo", "categoria", "sexo_categoria", "posto_categoria",
@@ -50,7 +50,7 @@ def _minusculas(df):
 
 
 def cargar_limpias(ruta):
-    """Lee carreiras_limpias.csv y deja el texto limpio de espacios sobrantes.
+    """Lee carreiras_limpas.csv y deja el texto limpio de espacios sobrantes.
 
     Se leen todas las columnas como texto porque el dorsal es texto (no un número).
     Las columnas se eligen por nombre, no por posición.

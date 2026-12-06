@@ -33,7 +33,7 @@ def test_comprobar_columnas_falla_si_falta_algo():
 
 
 def test_cargar_limpias_quita_espacios_y_lee_orden_como_numero(tmp_path):
-    ruta = tmp_path / "carreiras_limpias.csv"
+    ruta = tmp_path / "carreiras_limpas.csv"
     pd.DataFrame([{
         "orden": "1", "evento_id": "3210", "carrera": " Carrera A ", "puesto": "1",
         "dorsal": " 100 ", "nombre": " Ana ", "apellidos": " Perez ", "sexo": "F",
