@@ -81,8 +81,6 @@ p2-coruna-corre/
 
 ## 3. Cómo ejecutar el proyecto
 
-_Pendiente (Mateo): completar con los pasos definitivos._
-
 1. Clonar el repositorio y crear un entorno virtual en la raíz del proyecto:
 
    ```powershell
@@ -204,7 +202,7 @@ Todo el proceso está en `03_integracion.ipynb` y las funciones en `src/integrac
 
 ### Unión de carreras
 
-`02_calidade` deja las 7 carreras en `datos/interim/carreiras_limpias.csv` con `orden` (orden en el circuito), `evento_id` y `carrera`. La integración comprueba que están las 16 columnas esperadas, que las columnas se eligen por nombre y no por posición, y que hay 7 carreras.
+`02_calidade` deja las 7 carreras en `datos/interim/carreiras_limpas.csv` con `orden` (orden en el circuito), `evento_id` y `carrera`. La integración comprueba que están las 16 columnas esperadas, que las columnas se eligen por nombre y no por posición, y que hay 7 carreras.
 
 ### Inscrito en el circuito o por prueba
 
@@ -228,15 +226,16 @@ No. En los resultados hay 1.918 dorsales distintos:
 | Cambian de sexo (dos personas seguro) | 218 |
 | Repetidos dentro de la misma carrera | 0 |
 
-Por eso **el dorsal no se usa como identificador**: quien está inscrito mantiene su dorsal, pero quien corre por prueba recibe uno distinto en cada carrera.
+Por eso **el dorsal no se usa como identificador**: quien está inscrito mantiene su dorsal en todas las carreras (lo mantienen los 978 inscritos que corren dos o más), pero quien corre por prueba recibe uno distinto en cada una (225 de los 228 que repiten cambian de dorsal).
 
 ### Clave de cada persona y errores posibles
 
 La clave es el **nombre completo normalizado**: mayúsculas, sin tildes, guiones y apóstrofos convertidos en espacio y sin espacios dobles. Es el mismo criterio para todo el mundo, así que el O2 puede ligar la San Silvestre por nombre.
 
-- **Falsos positivos** (dos personas tomadas como una): si el mismo nombre aparece dos veces en una carrera o con dos sexos distintos, se marca `grupo_ambiguo`. Son **29 participaciones**. Las filas no se borran: Alex las excluye solo en las preguntas por persona (P4, P5 y P9).
-- **Falsos negativos** (la misma persona tomada como dos): **316** casos de mismo dorsal con nombre distinto y **2** nombres con las palabras cambiadas de orden. No se unen a mano: quedan contados.
+- **Falsos positivos** (dos personas tomadas como una): si el mismo nombre aparece dos veces en una carrera o con dos sexos distintos, se marca `grupo_ambiguo`. Son **29 participaciones**. Además, **5** nombres aparecen con más de una categoría de edad (posibles homónimos): no se marcan, solo se cuentan. Las filas no se borran: Alex las excluye solo en las preguntas por persona (P4, P5 y P9).
+- **Falsos negativos** (la misma persona tomada como dos): **2** nombres con las mismas palabras en otro orden y **6** pares de nombres casi iguales dentro del mismo sexo y categoría (posibles erratas). De los **16** `dorsal_sen_nome`, ninguno tiene un nombre parecido al del inscrito y **15** son distintos: el dorsal coincide pero la persona no. No se unen a mano: quedan contados.
 - **Casos dudosos del cruce con inscritos:** **94** (78 `nome_sen_dorsal` y 16 `dorsal_sen_nome`), que se tratan como `proba`.
+- **Los 78 `nome_sen_dorsal`:** **32** son anteriores a la primera carrera de esa persona como circuito (se inscribió después, así que se quedan como `proba`), **29** son posteriores (posible cambio de dorsal) y **17** son de personas sin ninguna carrera confirmada como circuito. No se reclasifica nada.
 
 ### Pseudonimización y comprobaciones
 
@@ -244,7 +243,7 @@ Cada persona se sustituye por `persoa_id`, un **HMAC-SHA256 de 12 caracteres** c
 
 - `carreiras.csv`: una fila por carrera (7) con el reglamento, la distancia y la meteorología de cada día.
 - `participacions.csv`: **5.946 filas** (una por participación), **2.502 personas distintas**, sin nombres ni dorsales.
-- **1.114 personas inscritas** no corrieron ninguna carrera; se dejan en una tabla aparte (solo `persoa_id`) para el P4.
+- **1.114 personas inscritas** no corrieron ninguna carrera; se dejan en una tabla aparte (solo `persoa_id`) para el P4. De ellas, **6** tienen un nombre parecido al de alguien de los resultados, así que la cifra puede estar algo inflada por erratas; parte del resto pueden ser categorías que no son Absoluta.
 - El cruce y las dos tablas conservan las 5.946 filas: no se pierde ni se duplica ninguna.
 
 ## 7. Análisis
