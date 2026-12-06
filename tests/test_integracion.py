@@ -210,6 +210,23 @@ def test_crear_carreiras_une_meteorologia_solo_si_se_pasa():
         crear_carreiras(_regulamento_inventado(), _cruzado_inventado(), pd.DataFrame({"dia": [1, 2]}))
 
 
+def test_crear_carreiras_une_meteorologia_con_orde_y_sin_duplicar_columnas():
+    meteo = pd.DataFrame({
+        "orde": [1, 2],
+        "carreira": ["Otra A", "Otra B"],
+        "data": ["2026-03-14", "2026-04-12"],
+        "temperatura_media_c": [12.0, 15.0],
+        "chuvia_mm": [0.0, 3.2],
+    })
+    carreiras = crear_carreiras(_regulamento_inventado(), _cruzado_inventado(), meteo)
+    assert "temperatura_media_c" in carreiras.columns
+    assert "chuvia_mm" in carreiras.columns
+    assert "orde" not in carreiras.columns
+    assert "id_evento" not in carreiras.columns
+    assert "carreira" not in carreiras.columns
+    assert len(carreiras) == 2
+
+
 def test_guardar_limpio_escribe_y_falla_con_datos_personales(tmp_path):
     ruta = guardar_limpio(pd.DataFrame({"orden": [1], "sexo": ["F"]}), tmp_path / "carreiras.csv")
     assert ruta.exists()
