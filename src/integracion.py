@@ -430,22 +430,42 @@ def inscritos_sin_correr(inscritos, participacions, chave):
 
 
 def candidatos_union(df):
-    """Recuentos de posibles falsos negativos de la ligazon.
+    """Recuento de nombres con las mismas palabras en otro orden.
 
-    - mesmo_dorsal_distinto_nome: el mismo dorsal con nombres distintos.
-    - nomes_con_palabras_cambiadas: mismas palabras en otro orden.
+    El dorsal NO se usa aqui: se reutiliza entre personas distintas (ya hay
+    dorsales con mas de un nombre y con sexo distinto), asi que contar "mismo
+    dorsal con otro nombre" mediria mal.
     """
     df = df.copy()
     df["nome_norm"] = nome_completo(df)
-
-    con_dorsal = df[df["dorsal"].fillna("") != ""]
-    por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
 
     nomes = df.drop_duplicates("nome_norm")[["nome_norm"]].copy()
     nomes["tokens"] = tokens_ordenados(nomes["nome_norm"])
     por_tokens = nomes.groupby("tokens")["nome_norm"].nunique()
 
-    return {
-        "mesmo_dorsal_distinto_nome": int((por_dorsal > 1).sum()),
-        "nomes_con_palabras_cambiadas": int((por_tokens > 1).sum()),
-    }
+    return {"nomes_con_palabras_cambiadas": int((por_tokens > 1).sum())}
+
+
+def comparar_dorsal_sen_nome(cruzado, umbral=0.85):
+    """Compara el nombre del resultado con el inscrito cuando el dorsal no cuadra.
+
+    Solo mira las filas con dudoso == 'dorsal_sen_nome': el dorsal esta en la lista
+    de inscritos pero con otro nombre. Con difflib se cuentan los pares parecidos
+    (ratio >= umbral) y los distintos. Nunca se devuelven nombres.
+    """
+    df = cruzado.copy()
+    if "nome_inscrito" not in df.columns:
+        raise ValueError("Falta la columna 'nome_inscrito': usa antes cruzar_inscritos")
+    if "nome_norm" not in df.columns:
+        df["nome_norm"] = nome_completo(df)
+
+    casos = df.loc[df["dudoso"] == "dorsal_sen_nome", ["nome_norm", "nome_inscrito"]]
+    casos = casos.dropna().drop_duplicates()
+
+    parecidos = distintos = 0
+    for nome, inscrito in zip(casos["nome_norm"], casos["nome_inscrito"]):
+        if SequenceMatcher(None, nome, inscrito).ratio() >= umbral:
+            parecidos += 1
+        else:
+            distintos += 1
+    return {"parecidos": parecidos, "distintos": distintos}

@@ -7,6 +7,7 @@ from src.integracion import (
     candidatos_union,
     cargar_inscritos,
     cargar_limpias,
+    comparar_dorsal_sen_nome,
     comprobar_colisions,
     comprobar_columnas,
     comprobar_dorsal,
@@ -354,7 +355,7 @@ def test_inscritos_sin_correr_devuelve_solo_persoa_id():
     assert list(sin["persoa_id"]) == [pseudonimizar("LUIS GOMEZ", "clave1")]
 
 
-def test_candidatos_union_cuenta_dorsal_y_palabras_cambiadas():
+def test_candidatos_union_cuenta_palabras_cambiadas_y_no_usa_el_dorsal():
     df = pd.DataFrame({
         "orden": [1, 2, 3],
         "dorsal": ["7", "8", "7"],
@@ -363,5 +364,15 @@ def test_candidatos_union_cuenta_dorsal_y_palabras_cambiadas():
         "sexo": ["F", "F", "F"],
     })
     c = candidatos_union(df)
-    assert c["mesmo_dorsal_distinto_nome"] == 1
-    assert c["nomes_con_palabras_cambiadas"] == 1
+    assert c == {"nomes_con_palabras_cambiadas": 1}
+
+
+def test_comparar_dorsal_sen_nome_cuenta_parecidos_y_distintos():
+    cruzado = pd.DataFrame({
+        "nome_norm": ["ANA PEREZ", "LUIS GOMEZ", "ROSA DIAZ"],
+        "nome_inscrito": ["ANA PERES", "PEDRO RUIZ", None],
+        "dudoso": ["dorsal_sen_nome", "dorsal_sen_nome", "nome_sen_dorsal"],
+    })
+    c = comparar_dorsal_sen_nome(cruzado)
+    assert c["parecidos"] == 1
+    assert c["distintos"] == 1
