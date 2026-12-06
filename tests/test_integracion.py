@@ -7,8 +7,11 @@ from src.integracion import (
     cargar_inscritos,
     cargar_limpias,
     comprobar_columnas,
+    comprobar_filas,
+    comprobar_sen_persoais,
     nome_completo,
     normalizar_nome,
+    sen_persoais,
     tokens_ordenados,
 )
 
@@ -76,3 +79,25 @@ def test_tokens_ordenados_igual_aunque_cambie_el_orden():
     serie = pd.Series(["PEREZ GARCIA", "GARCIA PEREZ"])
     a, b = tokens_ordenados(serie)
     assert a == b == "GARCIA PEREZ"
+
+
+def test_comprobar_filas_pasa_y_falla():
+    assert comprobar_filas(3, 3) == 3
+    assert comprobar_filas(pd.DataFrame({"a": [1, 2]}), 2) == 2
+    with pytest.raises(ValueError):
+        comprobar_filas(3, 4)
+
+
+def test_sen_persoais_quita_nombres_dorsal_y_normalizados():
+    df = pd.DataFrame({
+        "orden": [1], "nombre": ["Ana"], "apellidos": ["Perez"], "dorsal": ["1"],
+        "nome_norm": ["ANA PEREZ"], "sexo": ["F"],
+    })
+    limpio = sen_persoais(df)
+    assert list(limpio.columns) == ["orden", "sexo"]
+
+
+def test_comprobar_sen_persoais_falla_si_hay_dorsal():
+    with pytest.raises(ValueError):
+        comprobar_sen_persoais(pd.DataFrame({"orden": [1], "dorsal": ["1"]}))
+    assert comprobar_sen_persoais(pd.DataFrame({"orden": [1], "sexo": ["F"]})) is True

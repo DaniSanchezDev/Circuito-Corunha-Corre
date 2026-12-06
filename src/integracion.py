@@ -12,6 +12,8 @@ import unicodedata
 
 import pandas as pd
 
+from src.limpeza import sen_persoais as _sen_persoais_limpeza
+
 # Columnas que tiene que traer carreiras_limpias.csv (las deja 02_calidade)
 COLUMNAS_LIMPIAS = [
     "orden", "evento_id", "carrera", "puesto", "dorsal", "nombre", "apellidos",
@@ -21,6 +23,12 @@ COLUMNAS_LIMPIAS = [
 
 # Columnas de la lista de inscritos (las deja 01_obtencion)
 COLUMNAS_INSCRITOS = ["pagina", "nombre", "apellidos", "dorsal"]
+
+# Columnas internas con el nombre normalizado: tampoco se muestran
+COLUMNAS_NOME = ["nome_norm", "nome_inscrito"]
+
+# Todas las columnas que no se pueden mostrar ni guardar en una entrega
+COLUMNAS_PERSOAIS_TODAS = ["nombre", "apellidos", "dorsal"] + COLUMNAS_NOME
 
 
 def comprobar_columnas(df, columnas, etiqueta="tabla"):
@@ -94,3 +102,37 @@ def tokens_ordenados(serie):
     GARCIA PEREZ): una vez ordenadas las palabras, coinciden.
     """
     return serie.map(lambda s: " ".join(sorted(str(s).split())))
+
+
+# ---------------------------------------------------------------- comprobaciones
+
+def comprobar_filas(antes, despues, etiqueta="merge"):
+    """Falla si al unir se pierden o se duplican filas.
+
+    Se le puede pasar la tabla (usa len) o directamente el numero de filas.
+    """
+    n_antes = antes if isinstance(antes, int) else len(antes)
+    n_despues = despues if isinstance(despues, int) else len(despues)
+    if n_antes != n_despues:
+        raise ValueError(f"{etiqueta}: se esperaban {n_antes} filas y hay {n_despues}")
+    return n_despues
+
+
+def sen_persoais(df):
+    """Quita nombres, apellidos, dorsal y los nombres normalizados internos.
+
+    Reutiliza la funcion de limpeza.py y quita tambien nome_norm y nome_inscrito.
+    """
+    df = _sen_persoais_limpeza(df)
+    return df.drop(columns=[c for c in COLUMNAS_NOME if c in df.columns])
+
+
+def comprobar_sen_persoais(df, etiqueta="tabla"):
+    """Falla si la tabla lleva datos personales.
+
+    Se llama antes de mostrar una tabla en el notebook o de guardarla.
+    """
+    atopadas = [c for c in COLUMNAS_PERSOAIS_TODAS if c in df.columns]
+    if atopadas:
+        raise ValueError(f"{etiqueta}: no se puede mostrar ni guardar con {atopadas}")
+    return True
