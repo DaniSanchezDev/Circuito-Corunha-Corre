@@ -11,6 +11,7 @@ el HMAC van en la parte de la issue #8.
 import hashlib
 import hmac
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import pandas as pd
@@ -291,8 +292,8 @@ CHAVE_EXEMPLO = "pon_aqui_la_clave_secreta"
 def leer_chave(ruta=None):
     """Lee CHAVE_HMAC del .env (por defecto, el de la raiz del repositorio).
 
-    Falla si no existe, si esta vacia o si sigue el valor de ejemplo: con una
-    clave mala los codigos no servirian y ademas no se podrian reproducir.
+    Falla si no existe, si esta vacia, si sigue el valor de ejemplo o si es
+    demasiado corta (menos de 32 caracteres): una clave mala no protege nada.
     """
     ruta = Path(ruta) if ruta is not None else RAIZ / ".env"
     if not ruta.exists():
@@ -303,6 +304,8 @@ def leer_chave(ruta=None):
     chave = (valores.get("CHAVE_HMAC") or "").strip()
     if not chave or chave == CHAVE_EXEMPLO:
         raise ValueError("CHAVE_HMAC esta vacia o es el valor de ejemplo de .env.example")
+    if len(chave) < 32:
+        raise ValueError("CHAVE_HMAC es demasiado corta: usa al menos 32 caracteres")
     return chave
 
 

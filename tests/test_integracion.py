@@ -239,10 +239,18 @@ def test_guardar_limpio_escribe_y_falla_con_datos_personales(tmp_path):
 
 def test_leer_chave_lee_y_valida(tmp_path):
     ruta = tmp_path / ".env"
-    ruta.write_text("CHAVE_HMAC=clave_de_prueba\n", encoding="utf-8")
-    assert leer_chave(ruta) == "clave_de_prueba"
+    ruta.write_text("CHAVE_HMAC=clave_de_prueba_0123456789abcdef\n", encoding="utf-8")
+    assert leer_chave(ruta) == "clave_de_prueba_0123456789abcdef"
+
+    ruta.write_text("CHAVE_HMAC=corta\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        leer_chave(ruta)
 
     ruta.write_text("CHAVE_HMAC=pon_aqui_la_clave_secreta\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        leer_chave(ruta)
+
+    ruta.write_text("CHAVE_HMAC=\n", encoding="utf-8")
     with pytest.raises(ValueError):
         leer_chave(ruta)
 
