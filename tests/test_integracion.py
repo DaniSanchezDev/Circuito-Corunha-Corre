@@ -19,6 +19,7 @@ from src.integracion import (
     erratas_entre_persoas,
     guardar_limpio,
     inscritos_sin_correr,
+    inscritos_sin_correr_parecidos,
     leer_chave,
     marcar_ambiguos,
     nome_completo,
@@ -26,6 +27,7 @@ from src.integracion import (
     normalizar_nome,
     perfil_inscritos,
     pseudonimizar,
+    regra_nome_sen_dorsal,
     sen_persoais,
     tokens_ordenados,
 )
@@ -400,3 +402,31 @@ def test_nomes_con_categoria_distinta_cuenta_homonimos():
         "categoria": ["SNR", "MS1", "SNR"],
     })
     assert nomes_con_categoria_distinta(df) == 1
+
+
+def test_regra_nome_sen_dorsal_cuenta_antes_despues_y_sen_circuito():
+    cruzado = pd.DataFrame({
+        "orden": [1, 2, 3, 2],
+        "nome_norm": ["ANA PEREZ", "ANA PEREZ", "ANA PEREZ", "LUIS GOMEZ"],
+        "inscricion": ["proba", "circuito", "proba", "proba"],
+        "dudoso": ["nome_sen_dorsal", None, "nome_sen_dorsal", "nome_sen_dorsal"],
+    })
+    t = regra_nome_sen_dorsal(cruzado)
+    assert t.loc[1, "antes"] == 1
+    assert t.loc[3, "despois"] == 1
+    assert t.loc[2, "sen_circuito"] == 1
+
+
+def test_inscritos_sin_correr_parecidos_cuenta_nombres_similares():
+    inscritos = pd.DataFrame({
+        "nombre": ["Ana", "Luis", "Rosa", "Mario"],
+        "apellidos": ["Perez", "Gomez", "Diaz", "Vaz"],
+    })
+    cruzado = pd.DataFrame({
+        "nombre": ["Ana", "Luis", "Rosa"],
+        "apellidos": ["Perez", "Gomes", "Diaz"],
+    })
+    participacions = pd.DataFrame({"persoa_id": [pseudonimizar("ANA PEREZ", "clave1")]})
+    r = inscritos_sin_correr_parecidos(inscritos, participacions, cruzado, "clave1")
+    assert r["sen_correr"] == 3
+    assert r["con_nome_parecido"] == 2

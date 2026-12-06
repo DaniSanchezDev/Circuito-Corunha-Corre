@@ -507,3 +507,76 @@ def nomes_con_categoria_distinta(df):
     df["nome_norm"] = nome_completo(df)
     por_nome = df[df["nome_norm"] != ""].groupby("nome_norm")["categoria"].nunique()
     return int((por_nome > 1).sum())
+
+
+def regra_nome_sen_dorsal(cruzado):
+    """Cuenta los 'nome_sen_dorsal' antes y despues de la primera carrera como circuito.
+
+    Si una persona tiene una carrera confirmada como circuito, las dudas anteriores
+    son de cuando aun no estaba inscrita (se quedan como proba) y las posteriores
+    podrian ser un cambio de dorsal. Si nunca aparece como circuito, van a
+    'sen_circuito'. Devuelve recuentos por carrera; no reclasifica nada.
+    """
+    df = cruzado.copy()
+    if "nome_norm" not in df.columns:
+        df["nome_norm"] = nome_completo(df)
+
+    primeira = df.loc[df["inscricion"] == "circuito"].groupby("nome_norm")["orden"].min()
+    dudosos = df.loc[df["dudoso"] == "nome_sen_dorsal"].copy()
+    if dudosos.empty:
+        return pd.DataFrame(columns=["antes", "despois", "sen_circuito"])
+
+    dudosos["primeira_circuito"] = dudosos["nome_norm"].map(primeira)
+
+    def clasificar(fila):
+        if pd.isna(fila["primeira_circuito"]):
+            return "sen_circuito"
+        if fila["orden"] < fila["primeira_circuito"]:
+            return "antes"
+        return "despois"
+
+    dudosos["tipo"] = dudosos.apply(clasificar, axis=1)
+    taboa = dudosos.groupby(["orden", "tipo"]).size().unstack(fill_value=0)
+    for col in ("antes", "despois", "sen_circuito"):
+        if col not in taboa.columns:
+            taboa[col] = 0
+    return taboa[["antes", "despois", "sen_circuito"]]
+
+
+def inscritos_sin_correr_parecidos(inscritos, participacions, cruzado, chave, umbral=0.9):
+    """Cuenta inscritos que no corrieron cuyo nombre se parece a alguien de los resultados.
+
+    Sirve para saber si el numero de inscritos que "no corrieron" esta inflado por
+    erratas en el nombre. Solo devuelve recuentos, nunca nombres.
+    """
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    ins["persoa_id"] = ins["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+
+    res = cruzado.copy()
+    res["nome_norm"] = nome_completo(res)
+    nomes_res = sorted(set(res.loc[res["nome_norm"] != "", "nome_norm"]))
+
+    conxuntos = {}
+    por_token = {}
+    for nome in nomes_res:
+        conxuntos.setdefault(" ".join(sorted(nome.split())), set()).add(nome)
+        for token in nome.split():
+            por_token.setdefault(token, set()).add(nome)
+
+    correron = set(participacions["persoa_id"].dropna())
+    pendentes = ins[(ins["nome_norm"] != "") & (~ins["persoa_id"].isin(correron))]
+    pendentes = pendentes.drop_duplicates("nome_norm")
+
+    parecidos = 0
+    for nome in pendentes["nome_norm"]:
+        if " ".join(sorted(nome.split())) in conxuntos:
+            parecidos += 1
+            continue
+        candidatos = set()
+        for token in nome.split():
+            candidatos |= por_token.get(token, set())
+        if any(SequenceMatcher(None, nome, c).ratio() >= umbral for c in candidatos):
+            parecidos += 1
+
+    return {"sen_correr": int(len(pendentes)), "con_nome_parecido": int(parecidos)}
