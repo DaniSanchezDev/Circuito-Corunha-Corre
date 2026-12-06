@@ -252,9 +252,17 @@ def crear_carreiras(regulamento, cruzado, meteoroloxia=None):
     comprobar_filas(antes, carreiras, "carreiras")
 
     if meteoroloxia is not None:
-        comprobar_columnas(meteoroloxia, ["orden"], "meteoroloxia")
+        # El CSV de meteorologia usa 'orde'; se aceptan las dos formas.
+        meteo = meteoroloxia.rename(columns={"orde": "orden"}).copy()
+        comprobar_columnas(meteo, ["orden"], "meteoroloxia")
+        # Solo las columnas nuevas de verdad: fuera los identificadores y los
+        # duplicados con otro nombre ('id_evento', 'carreira', 'data').
+        repetidas = {"orden", "id_evento", "carreira", "data"}
+        novas = [c for c in meteo.columns if c not in repetidas and c not in carreiras.columns]
         antes = len(carreiras)
-        carreiras = carreiras.merge(meteoroloxia, on="orden", how="left", validate="one_to_one")
+        carreiras = carreiras.merge(
+            meteo[["orden"] + novas], on="orden", how="left", validate="one_to_one"
+        )
         comprobar_filas(antes, carreiras, "meteoroloxia")
 
     return carreiras
