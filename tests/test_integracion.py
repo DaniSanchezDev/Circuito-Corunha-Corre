@@ -1,0 +1,53 @@
+"""Pruebas de src/integracion.py con datos inventados (nunca datos reales)."""
+
+import pandas as pd
+import pytest
+
+from src.integracion import cargar_inscritos, cargar_limpias, comprobar_columnas
+
+COLUMNAS = [
+    "orden", "evento_id", "carrera", "puesto", "dorsal", "nombre", "apellidos",
+    "sexo", "posto_sexo", "categoria", "sexo_categoria", "posto_categoria",
+    "grupo_categoria", "sexo_non_coincide", "tempo_estado", "tempo_s",
+]
+
+
+def test_comprobar_columnas_falla_si_falta_algo():
+    df = pd.DataFrame({"a": [1]})
+    with pytest.raises(ValueError):
+        comprobar_columnas(df, ["a", "b"], "prueba")
+
+
+def test_cargar_limpias_quita_espacios_y_lee_orden_como_numero(tmp_path):
+    ruta = tmp_path / "carreiras_limpias.csv"
+    pd.DataFrame([{
+        "orden": "1", "evento_id": "3210", "carrera": " Carrera A ", "puesto": "1",
+        "dorsal": " 100 ", "nombre": " Ana ", "apellidos": " Perez ", "sexo": "F",
+        "posto_sexo": "1", "categoria": "SNR", "sexo_categoria": "F",
+        "posto_categoria": "1", "grupo_categoria": "Idade", "sexo_non_coincide": "False",
+        "tempo_estado": "ok", "tempo_s": "1230",
+    }]).to_csv(ruta, index=False)
+
+    df = cargar_limpias(ruta)
+    assert df["nombre"].iloc[0] == "Ana"
+    assert df["dorsal"].iloc[0] == "100"
+    assert df["orden"].iloc[0] == 1
+    assert list(df.columns) == COLUMNAS
+
+
+def test_cargar_limpias_falla_si_falta_una_columna(tmp_path):
+    ruta = tmp_path / "mal.csv"
+    pd.DataFrame({"orden": [1], "evento_id": [3210]}).to_csv(ruta, index=False)
+    with pytest.raises(ValueError):
+        cargar_limpias(ruta)
+
+
+def test_cargar_inscritos_pasa_las_columnas_a_minuscula_y_dorsal_es_texto(tmp_path):
+    ruta = tmp_path / "inscritos.csv"
+    pd.DataFrame({
+        "pagina": ["1"], "Nombre": [" Ana "], "Apellidos": [" Perez "], "Dorsal": ["0100"],
+    }).to_csv(ruta, index=False)
+
+    df = cargar_inscritos(ruta)
+    assert list(df.columns) == ["pagina", "nombre", "apellidos", "dorsal"]
+    assert df["dorsal"].iloc[0] == "0100"
