@@ -361,6 +361,7 @@ def marcar_ambiguos(df):
 
     - El mismo nombre dos veces en la MISMA carrera: son dos personas.
     - El mismo nombre con dos sexos distintos: son dos personas.
+    - Un nombre vacio no identifica a nadie: tambien se marca.
     Devuelve el df con la columna grupo_ambiguo (True/False).
     """
     df = df.copy()
@@ -372,7 +373,8 @@ def marcar_ambiguos(df):
     ambiguos = repetido_na_carrera | (sexos > 1)
 
     df["grupo_ambiguo"] = df["nome_norm"].map(ambiguos).fillna(False).astype(bool)
-    df.loc[df["nome_norm"] == "", "grupo_ambiguo"] = False
+    # Un nombre vacio no puede compartir codigo con nadie
+    df.loc[df["nome_norm"] == "", "grupo_ambiguo"] = True
     return df
 
 
@@ -380,15 +382,35 @@ def crear_participacions(cruzado, chave):
     """Tabla final: una fila por participacion, sin nombres ni dorsales.
 
     La clave de persona es siempre el nombre normalizado (no el dorsal), para que
-    la San Silvestre (O2) pueda ligar con el mismo criterio.
+    la San Silvestre (O2) pueda ligar con el mismo criterio. Los nombres vacios se
+    quedan sin persoa_id y marcados como ambiguos. Falla si dos nombres distintos
+    acaban con el mismo codigo.
     """
     df = marcar_ambiguos(cruzado)
-    df["persoa_id"] = df["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+    con_nome = df["nome_norm"] != ""
+
+    codigos = df.loc[con_nome, "nome_norm"].drop_duplicates().map(
+        lambda c: pseudonimizar(c, chave)
+    )
+    if comprobar_colisions(codigos):
+        raise ValueError("Dos nombres distintos dan el mismo persoa_id: revisa la clave")
+
+    df["persoa_id"] = pd.NA
+    df.loc[con_nome, "persoa_id"] = df.loc[con_nome, "nome_norm"].map(
+        lambda c: pseudonimizar(c, chave)
+    )
+
+    distintos_id = int(df["persoa_id"].nunique(dropna=True))
+    distintos_nome = int(df.loc[con_nome, "nome_norm"].nunique())
+    if distintos_id != distintos_nome:
+        raise ValueError(
+            f"persoa_id distintos ({distintos_id}) != nombres distintos ({distintos_nome})"
+        )
 
     columnas = [
         "persoa_id", "orden", "evento_id", "inscricion", "sexo", "categoria",
         "grupo_categoria", "posto_sexo", "posto_categoria", "puesto",
-        "tempo_s", "tempo_estado", "grupo_ambiguo",
+        "tempo_s", "tempo_estado", "grupo_ambiguo", "dudoso",
     ]
     participacions = df[columnas].copy()
     comprobar_sen_persoais(participacions, "participacions")

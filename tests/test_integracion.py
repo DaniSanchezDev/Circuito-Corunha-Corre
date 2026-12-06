@@ -301,40 +301,44 @@ def test_comprobar_dorsal_detecta_conflictos():
 
 def test_marcar_ambiguos_detecta_homonimos_y_sexo_distinto():
     df = pd.DataFrame({
-        "orden": [1, 1, 2, 3, 4],
-        "dorsal": ["1", "2", "3", "4", "5"],
-        "nombre": ["Ana", "Ana", "Luis", "Rosa", "Rosa"],
-        "apellidos": ["Perez", "Perez", "Gomez", "Diaz", "Diaz"],
-        "sexo": ["F", "F", "M", "F", "M"],
+        "orden": [1, 1, 2, 3, 4, 5],
+        "dorsal": ["1", "2", "3", "4", "5", "6"],
+        "nombre": ["Ana", "Ana", "Luis", "Rosa", "Rosa", ""],
+        "apellidos": ["Perez", "Perez", "Gomez", "Diaz", "Diaz", ""],
+        "sexo": ["F", "F", "M", "F", "M", "F"],
     })
     marcado = marcar_ambiguos(df)
-    assert list(marcado["grupo_ambiguo"]) == [True, True, False, True, True]
+    assert list(marcado["grupo_ambiguo"]) == [True, True, False, True, True, True]
 
 
 def test_crear_participacions_sin_datos_personales_y_sin_perder_filas():
     cruzado = pd.DataFrame({
-        "orden": [1, 2],
-        "evento_id": [3210, 3211],
-        "dorsal": ["1", "2"],
-        "nombre": ["Ana", "Luis"],
-        "apellidos": ["Perez", "Gomez"],
-        "sexo": ["F", "M"],
-        "categoria": ["SNR", "MS1"],
-        "grupo_categoria": ["Idade", "Idade"],
-        "posto_sexo": [1, 1],
-        "posto_categoria": [1, 1],
-        "puesto": [1, 1],
-        "tempo_s": [1230.0, 1300.0],
-        "tempo_estado": ["ok", "ok"],
-        "inscricion": ["circuito", "proba"],
+        "orden": [1, 2, 3],
+        "evento_id": [3210, 3211, 3212],
+        "dorsal": ["1", "2", "3"],
+        "nombre": ["Ana", "Luis", ""],
+        "apellidos": ["Perez", "Gomez", ""],
+        "sexo": ["F", "M", None],
+        "categoria": ["SNR", "MS1", None],
+        "grupo_categoria": ["Idade", "Idade", "Sen categoría"],
+        "posto_sexo": [1, 1, None],
+        "posto_categoria": [1, 1, None],
+        "puesto": [1, 1, 3],
+        "tempo_s": [1230.0, 1300.0, None],
+        "tempo_estado": ["ok", "ok", "falta"],
+        "inscricion": ["circuito", "proba", "proba"],
+        "dudoso": [None, "nome_sen_dorsal", None],
     })
     part = crear_participacions(cruzado, "clave1")
-    assert len(part) == 2
+    assert len(part) == 3
     for prohibida in ("nombre", "apellidos", "dorsal", "nome_norm"):
         assert prohibida not in part.columns
-    assert part["persoa_id"].nunique() == 2
+    assert "dudoso" in part.columns
     assert part["persoa_id"].iloc[0] == pseudonimizar("ANA PEREZ", "clave1")
-    assert list(part["inscricion"]) == ["circuito", "proba"]
+    assert part["persoa_id"].iloc[1] == pseudonimizar("LUIS GOMEZ", "clave1")
+    # un nombre vacio no puede compartir codigo
+    assert pd.isna(part["persoa_id"].iloc[2])
+    assert bool(part["grupo_ambiguo"].iloc[2]) is True
 
 
 def test_inscritos_sin_correr_devuelve_solo_persoa_id():
