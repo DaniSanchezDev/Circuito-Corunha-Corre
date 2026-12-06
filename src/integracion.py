@@ -136,3 +136,31 @@ def comprobar_sen_persoais(df, etiqueta="tabla"):
     if atopadas:
         raise ValueError(f"{etiqueta}: no se puede mostrar ni guardar con {atopadas}")
     return True
+
+
+# ---------------------------------------------------------------- inscritos
+
+def perfil_inscritos(inscritos):
+    """Recuentos de calidad de la lista de inscritos (nunca devuelve nombres).
+
+    - dorsais_vacios: inscripciones sin dorsal.
+    - dorsais_duplicados: filas con un dorsal que ya aparecia antes.
+    - dorsais_ambiguos: dorsales que apuntan a mas de un nombre (no son fiables).
+    - nomes_duplicados: filas con un nombre normalizado repetido.
+    """
+    df = inscritos.copy()
+    df["nome_norm"] = nome_completo(df)
+    dorsais = df["dorsal"].fillna("")
+    nomes = df["nome_norm"]
+
+    con_dorsal = df[dorsais != ""]
+    nomes_por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
+
+    return {
+        "filas": len(df),
+        "dorsais_vacios": int((dorsais == "").sum()),
+        "dorsais_duplicados": int(con_dorsal["dorsal"].duplicated().sum()),
+        "dorsais_ambiguos": int((nomes_por_dorsal > 1).sum()),
+        "nomes_duplicados": int(nomes[nomes != ""].duplicated().sum()),
+        "nomes_vacios": int((nomes == "").sum()),
+    }

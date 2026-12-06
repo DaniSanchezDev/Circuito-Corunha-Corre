@@ -11,6 +11,7 @@ from src.integracion import (
     comprobar_sen_persoais,
     nome_completo,
     normalizar_nome,
+    perfil_inscritos,
     sen_persoais,
     tokens_ordenados,
 )
@@ -101,3 +102,18 @@ def test_comprobar_sen_persoais_falla_si_hay_dorsal():
     with pytest.raises(ValueError):
         comprobar_sen_persoais(pd.DataFrame({"orden": [1], "dorsal": ["1"]}))
     assert comprobar_sen_persoais(pd.DataFrame({"orden": [1], "sexo": ["F"]})) is True
+
+
+def test_perfil_inscritos_cuenta_los_problemas():
+    inscritos = pd.DataFrame({
+        "pagina": ["1"] * 6,
+        "nombre": ["Ana", "Ana", "Rosa", "Mario", "Maria", "Ana"],
+        "apellidos": ["Perez", "Perez", "Diaz", "Diaz", "Lopez", "Perez"],
+        "dorsal": ["100", "100", "500", "500", "", "300"],
+    })
+    p = perfil_inscritos(inscritos)
+    assert p["filas"] == 6
+    assert p["dorsais_vacios"] == 1
+    assert p["dorsais_duplicados"] == 2
+    assert p["dorsais_ambiguos"] == 1
+    assert p["nomes_duplicados"] == 2
