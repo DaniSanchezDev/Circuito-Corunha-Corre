@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from src.integracion import (
+    candidatos_union,
     cargar_inscritos,
     cargar_limpias,
     comprobar_colisions,
@@ -12,9 +13,12 @@ from src.integracion import (
     comprobar_filas,
     comprobar_sen_persoais,
     crear_carreiras,
+    crear_participacions,
     cruzar_inscritos,
     guardar_limpio,
+    inscritos_sin_correr,
     leer_chave,
+    marcar_ambiguos,
     nome_completo,
     normalizar_nome,
     perfil_inscritos,
@@ -266,3 +270,69 @@ def test_comprobar_dorsal_detecta_conflictos():
     assert d["dorsais_con_varios_nomes"] == 1
     assert d["dorsais_con_sexo_distinto"] == 2
     assert d["dorsais_repetidos_na_mesma_carrera"] == 1
+
+
+# ---------------------------------------------------------------- ligazon
+
+def test_marcar_ambiguos_detecta_homonimos_y_sexo_distinto():
+    df = pd.DataFrame({
+        "orden": [1, 1, 2, 3, 4],
+        "dorsal": ["1", "2", "3", "4", "5"],
+        "nombre": ["Ana", "Ana", "Luis", "Rosa", "Rosa"],
+        "apellidos": ["Perez", "Perez", "Gomez", "Diaz", "Diaz"],
+        "sexo": ["F", "F", "M", "F", "M"],
+    })
+    marcado = marcar_ambiguos(df)
+    assert list(marcado["grupo_ambiguo"]) == [True, True, False, True, True]
+
+
+def test_crear_participacions_sin_datos_personales_y_sin_perder_filas():
+    cruzado = pd.DataFrame({
+        "orden": [1, 2],
+        "evento_id": [3210, 3211],
+        "dorsal": ["1", "2"],
+        "nombre": ["Ana", "Luis"],
+        "apellidos": ["Perez", "Gomez"],
+        "sexo": ["F", "M"],
+        "categoria": ["SNR", "MS1"],
+        "grupo_categoria": ["Idade", "Idade"],
+        "posto_sexo": [1, 1],
+        "posto_categoria": [1, 1],
+        "puesto": [1, 1],
+        "tempo_s": [1230.0, 1300.0],
+        "tempo_estado": ["ok", "ok"],
+        "inscricion": ["circuito", "proba"],
+    })
+    part = crear_participacions(cruzado, "clave1")
+    assert len(part) == 2
+    for prohibida in ("nombre", "apellidos", "dorsal", "nome_norm"):
+        assert prohibida not in part.columns
+    assert part["persoa_id"].nunique() == 2
+    assert part["persoa_id"].iloc[0] == pseudonimizar("ANA PEREZ", "clave1")
+    assert list(part["inscricion"]) == ["circuito", "proba"]
+
+
+def test_inscritos_sin_correr_devuelve_solo_persoa_id():
+    inscritos = pd.DataFrame({
+        "pagina": ["1", "1"],
+        "nombre": ["Ana", "Luis"],
+        "apellidos": ["Perez", "Gomez"],
+        "dorsal": ["1", "2"],
+    })
+    participacions = pd.DataFrame({"persoa_id": [pseudonimizar("ANA PEREZ", "clave1")]})
+    sin = inscritos_sin_correr(inscritos, participacions, "clave1")
+    assert list(sin.columns) == ["persoa_id"]
+    assert list(sin["persoa_id"]) == [pseudonimizar("LUIS GOMEZ", "clave1")]
+
+
+def test_candidatos_union_cuenta_dorsal_y_palabras_cambiadas():
+    df = pd.DataFrame({
+        "orden": [1, 2, 3],
+        "dorsal": ["7", "8", "7"],
+        "nombre": ["Ana", "Ana", "Rosa"],
+        "apellidos": ["Perez Garcia", "Garcia Perez", "Diaz"],
+        "sexo": ["F", "F", "F"],
+    })
+    c = candidatos_union(df)
+    assert c["mesmo_dorsal_distinto_nome"] == 1
+    assert c["nomes_con_palabras_cambiadas"] == 1

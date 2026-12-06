@@ -341,3 +341,78 @@ def comprobar_dorsal(df):
             con_dorsal.duplicated(["orden", "dorsal"]).sum()
         ),
     }
+
+
+# ---------------------------------------------------------------- ligazon
+
+def marcar_ambiguos(df):
+    """Marca los nombres que no pueden ser una sola persona.
+
+    - El mismo nombre dos veces en la MISMA carrera: son dos personas.
+    - El mismo nombre con dos sexos distintos: son dos personas.
+    Devuelve el df con la columna grupo_ambiguo (True/False).
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+
+    por_nome = df.groupby("nome_norm")
+    repetido_na_carrera = por_nome["orden"].apply(lambda s: bool(s.duplicated().any()))
+    sexos = por_nome["sexo"].nunique()
+    ambiguos = repetido_na_carrera | (sexos > 1)
+
+    df["grupo_ambiguo"] = df["nome_norm"].map(ambiguos).fillna(False).astype(bool)
+    df.loc[df["nome_norm"] == "", "grupo_ambiguo"] = False
+    return df
+
+
+def crear_participacions(cruzado, chave):
+    """Tabla final: una fila por participacion, sin nombres ni dorsales.
+
+    La clave de persona es siempre el nombre normalizado (no el dorsal), para que
+    la San Silvestre (O2) pueda ligar con el mismo criterio.
+    """
+    df = marcar_ambiguos(cruzado)
+    df["persoa_id"] = df["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+
+    columnas = [
+        "persoa_id", "orden", "evento_id", "inscricion", "sexo", "categoria",
+        "grupo_categoria", "posto_sexo", "posto_categoria", "puesto",
+        "tempo_s", "tempo_estado", "grupo_ambiguo",
+    ]
+    participacions = df[columnas].copy()
+    comprobar_sen_persoais(participacions, "participacions")
+    comprobar_filas(cruzado, participacions, "participacions")
+    return participacions
+
+
+def inscritos_sin_correr(inscritos, participacions, chave):
+    """Personas inscritas que no aparecen en ninguna carrera (solo persoa_id)."""
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    ins["persoa_id"] = ins["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+
+    correron = set(participacions["persoa_id"])
+    sen_correr = ins.loc[~ins["persoa_id"].isin(correron), ["persoa_id"]]
+    return sen_correr.drop_duplicates().reset_index(drop=True)
+
+
+def candidatos_union(df):
+    """Recuentos de posibles falsos negativos de la ligazon.
+
+    - mesmo_dorsal_distinto_nome: el mismo dorsal con nombres distintos.
+    - nomes_con_palabras_cambiadas: mismas palabras en otro orden.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+
+    con_dorsal = df[df["dorsal"].fillna("") != ""]
+    por_dorsal = con_dorsal.groupby("dorsal")["nome_norm"].nunique()
+
+    nomes = df.drop_duplicates("nome_norm")[["nome_norm"]].copy()
+    nomes["tokens"] = tokens_ordenados(nomes["nome_norm"])
+    por_tokens = nomes.groupby("tokens")["nome_norm"].nunique()
+
+    return {
+        "mesmo_dorsal_distinto_nome": int((por_dorsal > 1).sum()),
+        "nomes_con_palabras_cambiadas": int((por_tokens > 1).sum()),
+    }
