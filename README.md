@@ -112,13 +112,13 @@ p2-coruna-corre/
 
 4. En VS Code, al abrir un notebook, elegir el kernel `.venv` (arriba a la derecha).
 
-5. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado:
+5. Copiar `.env.example` como `.env` y poner la clave HMAC del grupo, que se comparte por un canal privado. La clave tiene que tener **al menos 32 caracteres**: el código falla si falta, si es la de ejemplo o si es más corta.
 
    ```bash
    cp .env.example .env
    ```
 
-6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise`.
+6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise` → `05_o1_meteoroloxia` → `06_investigacion` → `07_entrega_organizacion` → `08_o3_edicion_anterior` → `09_o2_san_silvestre`. Los que generan alguna entrega leen `.env` y `datos/`.
 
 ## 4. Legalidade e protección de datos
 
@@ -149,6 +149,15 @@ Revisado el 4 de diciembre de 2026.
 - **Nada con nombres en el repositorio:** `datos/raw/`, `datos/interim/` y `datos/clean/` están en `.gitignore`, y ninguna salida de los notebooks muestra nombres ni dorsales.
 - **Pseudonimización:** cada persona se sustituye por un código HMAC-SHA256 con una clave secreta que no se sube al repositorio.
 - **Entregas según el destinatario:** a cada uno le damos solo lo que necesita (apartado 8).
+
+### San Silvestre (O2)
+
+Revisado el 7 de diciembre de 2026.
+
+- **robots.txt:** la web no tiene (`https://sansilvestrecoruna.com/robots.txt` devuelve 404). Que no exista no autoriza cualquier descarga: solo indica que la web no da instrucciones a los robots. Siguen aplicándose el aviso legal, el RGPD y la obligación de no sobrecargar el servidor.
+- **Aviso legal:** el titular del dominio es **MULTISPORTS GALICIA, S.L**. Prohíbe la reproducción, distribución y comunicación pública de los contenidos **con fines comerciales**, pero permite expresamente imprimirlos, copiarlos y **almacenarlos para uso personal y privado**. El mismo aviso recuerda que la información personal de la plataforma solo puede usarse para la gestión deportiva del acto y que no se pueden ceder datos personales para otras finalidades.
+- **Política de privacidad:** la responsable es **MULTISPORTS GALICIA, S.L.U.** (CIF B-27266113). Entre las finalidades del tratamiento declara expresamente la **publicación de resultados en las actividades deportivas** y el vídeo de llegadas, con el consentimiento del interesado y la ejecución del contrato como base jurídica. Los resultados se ceden a las entidades organizadoras del evento y no hay cesión a terceros salvo obligación legal. Es decir, los resultados se publican como parte de la propia finalidad prevista, y nosotros **no somos destinatarios**, así que no los cedemos ni los redistribuimos.
+- **Conclusión:** uso académico, sin fines comerciales y sin redistribuir datos con nombres. Mismas medidas que con el circuito: User-Agent propio, pausa de 1 s, cada página se descarga una vez y no hay nada con nombres en el repositorio.
 
 ## 5. Informe de calidad y decisiones de limpieza
 
@@ -262,12 +271,13 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 | P8. Distribución de los tiempos por categoría y sexo | Se analizan 5.928 participaciones con tiempo válido. SUB20 presenta las menores medianas de tiempo en ambos sexos. Entre las mujeres, la mediana más alta corresponde a SUB23 (2.356 s); entre los hombres, a MS4 (2.039 s), seguida de MS3 (1.975 s). En todas las categorías la mediana masculina es inferior a la femenina. Las diferencias son especialmente amplias en SUB23 (551 s) y SUB20 (475,5 s). Los resultados de ESP deben interpretarse con cautela, ya que solo cuenta con 4 participaciones. |
 | P9. ¿Quién mejora más? ¿Mejoran más los inscritos? | Se comparan 1.205 personas con al menos dos participaciones con tiempo válido, utilizando su posición relativa dentro de su sexo y carrera. La variación media es de −2,61 puntos y la mediana de −2,19. Un 39,00 % mejora su posición relativa, un 60,83 % empeora y un 0,17 % la mantiene. Por tipo de inscripción, las mujeres inscritas por prueba mejoran una media de 2,87 puntos, mientras que las mujeres y los hombres inscritos en el circuito presentan variaciones negativas (−3,25 y −3,49 puntos, respectivamente). Los hombres inscritos por prueba presentan una variación prácticamente nula (−0,06 puntos). Los resultados describen cambios relativos, no mejoras o empeoramientos de tiempos absolutos, y no permiten establecer relaciones causales. |
 
+
 ## 8. Entregas para cada destinatario
 
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | Cuatro tablas agregadas: resumen de las siete carreras, participación por sexo y carrera, participación por categoría y sexo, e inscripciones por carrera según modalidad. Sin nombres, dorsales ni identificadores personales. | Agregación por carrera, sexo, categoría y modalidad de inscripción; supresión de la categoría ESP por su reducido tamaño muestral | Alex |
-| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5 (N de M filas, X %). | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
+| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Antes se quitan 29 filas de homónimos y después se suprimen las filas con k < 5 (513 de 5.917 filas, 8,7 %). | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
 | Organización del circuito | `output/organizacion/participantes_por_carreira.csv` (no se sube) | Quién corrió cada carrera (5.946 participaciones): puesto, tiempo, sexo, categoría, si estaba inscrito en el circuito o corrió por prueba, y un aviso en las 94 filas a revisar | Minimización | Roberto |
 
 **Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en tramos de 5 minutos, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación. El k de persona es 1 porque el perfil exacto (sexo, banda, número de carreras e inscripción) deja casos únicos; lo que se entrega es fila a fila, con k = 5.
@@ -281,12 +291,18 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 | Parte | Responsable | Estado | Qué descubrimos |
 |---|---|---|---|
 | O1. Meteorología | Dani | Hecho ([`05_o1_meteoroloxia.ipynb`](notebooks/05_o1_meteoroloxia.ipynb)) | Con 7 carreras no se puede concluir. La lluvia no cambia la participación total (pesa más el momento de la temporada), pero la carrera más lluviosa tiene el menor porcentaje de corredores por prueba: una pista que depende casi de una sola carrera. El ritmo apenas varía con la temperatura. Datos: MeteoGalicia, estación Coruña-Torre de Hércules |
-| O2. San Silvestre | Mateo | Pendiente | |
+| O2. San Silvestre | Mateo | Hecho ([`09_o2_san_silvestre.ipynb`](notebooks/09_o2_san_silvestre.ipynb)) | 5.366 participaciones y 5.354 personas en la carrera principal de 2025. Entre 730 y 734 (13,6 %–13,7 %) corrieron después alguna carrera del circuito y entre 549 y 551 estaban inscritas. Pasan más los hombres (15,0 %) que las mujeres (11,6 %), y por categoría tiende a subir con la edad deportiva (VTD 20,6 %, VTC 18,2 %, SN 12,5 %), con un descenso en VTB (15,8 %); JV1 y JV2 casi no pasan. La prueba mezcla carrera y andaina, así que son datos de participación |
 | O3. Edición anterior del circuito | Roberto | Hecho ([`08_o3_edicion_anterior.ipynb`](notebooks/08_o3_edicion_anterior.ipynb)) | Participación casi igual (+1,5 %) con menos personas distintas, que corren más carreras. El 41,1 % de 2026 ya corrió en 2025 (46 % de los hombres, 33 % de las mujeres). Los tiempos apenas cambian salvo por cambios de recorrido: Ventorrillo, unos 5 min más lenta, y Novo Mesoiro, más rápida |
 | O4. Clasificación del circuito | Alex | Hecho ([`09_o4_clasificacion_circuito.ipynb`](notebooks/09_o4_clasificacion_circuito.ipynb)) | Se calcula una clasificación propia de las categorías adultas con las siete carreras y se compara con la clasificación oficial. Se obtienen 396 personas en la clasificación propia frente a 409 en la oficial. De las 396 personas comparadas, todas coinciden en categoría, 394 en puntuación y 238 en puesto exacto. Las diferencias restantes se analizan teniendo en cuenta las participaciones individuales, los criterios de desempate y las personas que aparecen únicamente en la clasificación oficial. |
 | ... | ... |
 | ... | ... |
 **Nota sobre O4.** La clasificación propia es una aproximación basada en los criterios del reglamento. Las discrepancias respecto a la clasificación oficial se explican principalmente por las diferencias en el cómputo de participaciones individuales, los criterios de desempate y las personas que no cumplen los requisitos de participación del circuito. Por tanto, no se afirma que la clasificación propia reproduzca exactamente el procedimiento interno de la organización.
+
+**Límites de la ligazón de la San Silvestre.** El rango 730–734 recoge solo los homónimos que se ven dentro de cada prueba, así que **no es toda la incertidumbre**:
+
+- **Falsos positivos entre pruebas:** el mínimo descarta los nombres repetidos dentro de la San Silvestre y las personas marcadas como ambiguas en el circuito, pero dos personas distintas con el mismo nombre, una en cada prueba, no se detectan. Con nombre y dos apellidos es poco probable, pero el mínimo no es un límite absoluto.
+- **Falsos negativos:** hay 29 nombres de la San Silvestre casi iguales a alguno del circuito (posibles erratas) y 2 con las palabras en otro orden. Si todos fueran la misma persona, la cifra subiría como mucho hasta unas **765**.
+- Los códigos de categoría (`SN`, `VTA`…`VTD`, `JV1`, `JV2`) se usan tal como los publica la web: **no se traducen** a las categorías del circuito.
 
 ## 10. Presentación
 
