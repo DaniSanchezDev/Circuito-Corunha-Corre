@@ -248,19 +248,19 @@ Cada persona se sustituye por `persoa_id`, un **HMAC-SHA256 de 12 caracteres** c
 
 ## 7. Análisis
 
-_Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y una frase de interpretación.
+Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y una interpretación. Los análisis se realizan sobre las participaciones disponibles, excluyendo los datos ausentes cuando la pregunta requiere una variable concreta y las identidades ambiguas cuando es necesario identificar personas.
 
 | Pregunta | Respuesta breve |
 |---|---|
-| P1. Participantes por sexo en cada carrera y evolución | |
-| P2. Distribución por categorías de edad y diferencia entre sexos | |
-| P3. Porcentaje de inscritos y de corredores por prueba en cada carrera | |
-| P4. Carreras de media por inscrito, quién las corre todas y abandonos | |
-| P5. ¿Repiten los corredores por prueba? | |
-| P6. Diferencias por sexo y categoría entre inscritos y por prueba | |
-| P7. ¿Quedan mejor los inscritos en el circuito? | |
-| P8. Distribución de los tiempos por categoría y sexo | |
-| P9. ¿Quién mejora más? ¿Mejoran más los inscritos? | |
+| P1. Participantes por sexo en cada carrera y evolución | Se contabilizan 5.928 participaciones con sexo informado: 4.003 masculinas (67,5 %) y 1.925 femeninas (32,5 %). Torre de Hércules registra la mayor participación de ambos sexos y Novo Mesoiro la menor. La participación disminuye en términos generales a lo largo del circuito, aunque aumenta en Os Rosales respecto a San Pedro de Visma. |
+| P2. Distribución por categorías de edad y diferencia entre sexos | SNR es la categoría con más participaciones (1.803), seguida de MS1 (1.510) y MS2 (1.486). La participación masculina supera a la femenina en todas las categorías. SUB23 presenta la distribución más equilibrada, con un 45,37 % de mujeres. |
+| P3. Porcentaje de inscritos en el circuito y corredores por prueba en cada carrera | Predominan las participaciones de inscritos en el circuito en las siete carreras. San Pedro de Visma presenta el mayor porcentaje de participación del circuito (82,77 %) y Torre de Hércules el menor (58,09 %), donde también se registra la mayor proporción de inscripciones individuales (41,91 %). |
+| P4. Carreras de media por inscrito, quién las corre todas y abandonos | Se identifican 1.209 personas con participación en el circuito, que realizan una media de 3,51 carreras. 121 personas (10,01 %) participan en las siete pruebas y 1.088 no completan el circuito. De estas últimas, 797 dejan de participar antes de la última carrera y 291 sí participan en ella, pero faltan a alguna anterior. |
+| P5. ¿Repiten los corredores por prueba? | Se identifican 1.336 personas con inscripciones individuales. 1.109 (83,01 %) participan en una sola carrera y 227 (16,99 %) repiten en dos o más pruebas. Por tanto, la inscripción individual está asociada mayoritariamente a participaciones puntuales. |
+| P6. Diferencias por sexo y categoría entre inscritos y por prueba | Predomina la inscripción al circuito en casi todas las combinaciones de sexo y categoría. Las diferencias son especialmente visibles en SNR y SUB20: las mujeres presentan una mayor proporción de inscripciones individuales que los hombres. En SUB20 femenino, estas representan el 66,67 %. |
+| P7. ¿Quedan mejor los inscritos en el circuito? | La posición relativa media es del 46,82 % para las participaciones del circuito y del 58,11 % para las individuales. Como un porcentaje menor indica una posición más cercana a los primeros puestos, el grupo del circuito obtiene mejores resultados en esta comparación. Se trata de una asociación descriptiva, no de una relación causal. |
+| P8. Distribución de los tiempos por categoría y sexo | Pendiente de incorporar los resultados del análisis de tiempos. |
+| P9. ¿Quién mejora más? ¿Mejoran más los inscritos? | Pendiente de incorporar los resultados del análisis de evolución del rendimiento. |
 
 ## 8. Entregas para cada destinatario
 
