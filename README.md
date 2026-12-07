@@ -266,7 +266,7 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
-| Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
+| Prensa / web municipal | `output/prensa/` | Cuatro tablas agregadas: resumen de las siete carreras, participación por sexo y carrera, participación por categoría y sexo, e inscripciones por carrera según modalidad. Sin nombres, dorsales ni identificadores personales. | Agregación por carrera, sexo, categoría y modalidad de inscripción; supresión de la categoría ESP por su reducido tamaño muestral | Alex |
 | Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5 (N de M filas, X %). | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
 | Organización del circuito | `output/organizacion/participantes_por_carreira.csv` (no se sube) | Quién corrió cada carrera (5.946 participaciones): puesto, tiempo, sexo, categoría, si estaba inscrito en el circuito o corrió por prueba, y un aviso en las 94 filas a revisar | Minimización | Roberto |
 
@@ -274,7 +274,7 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 
 **Organización.** La Organización (Concello da Coruña) es la responsable del tratamiento y ya tiene estos datos por la inscripción, así que la entrega lleva nombre, apellidos y dorsal: entregárselos no amplía quién los conoce. Aplicamos minimización: solo van las columnas para gestionar el circuito y su clasificación, y no van el código HMAC, los nombres normalizados, los códigos internos ni nuestros análisis. Lo que aportamos es qué participaciones son de inscritos en el circuito (4.254, el 71,5 %) y cuáles por prueba (1.692), y un aviso en 94 filas para revisar (inscripciones donde el dorsal y el nombre no coinciden con la lista, y 3 tiempos imposibles). El fichero lleva nombres, así que no se sube al repositorio, se entrega por un canal privado y no se puede reenviar a terceros. Notebook: `07_entrega_organizacion.ipynb`.
 
-_Pendiente: justificación de la entrega para Prensa._
+**Prensa / web municipal.** Esta entrega contiene exclusivamente información agregada para facilitar la elaboración de noticias, resúmenes y visualizaciones sobre el circuito. Incluye datos generales de las carreras y desgloses de participación por sexo, categoría y modalidad de inscripción. No se entregan nombres, dorsales ni identificadores pseudonimizados, ya que no son necesarios para la finalidad informativa. Los recuentos representan participaciones y no necesariamente personas únicas, porque una misma persona puede correr varias carreras. Además, se excluye la categoría ESP del desglose por categoría debido a su reducido tamaño muestral. Los cuatro CSV y su documentación se encuentran en `output/prensa/`.
 
 ## 9. Partes opcionales
 
@@ -284,6 +284,8 @@ _Pendiente: justificación de la entrega para Prensa._
 | O2. San Silvestre | Mateo | Pendiente | |
 | O3. Edición anterior del circuito | Roberto | Hecho ([`08_o3_edicion_anterior.ipynb`](notebooks/08_o3_edicion_anterior.ipynb)) | Participación casi igual (+1,5 %) con menos personas distintas, que corren más carreras. El 41,1 % de 2026 ya corrió en 2025 (46 % de los hombres, 33 % de las mujeres). Los tiempos apenas cambian salvo por cambios de recorrido: Ventorrillo, unos 5 min más lenta, y Novo Mesoiro, más rápida |
 | O4. Clasificación del circuito | Alex | Hecho ([`09_o4_clasificacion_circuito.ipynb`](notebooks/09_o4_clasificacion_circuito.ipynb)) | Se calcula una clasificación propia de las categorías adultas con las siete carreras y se compara con la clasificación oficial. Se obtienen 396 personas en la clasificación propia frente a 409 en la oficial. De las 396 personas comparadas, todas coinciden en categoría, 394 en puntuación y 238 en puesto exacto. Las diferencias restantes se analizan teniendo en cuenta las participaciones individuales, los criterios de desempate y las personas que aparecen únicamente en la clasificación oficial. |
+| ... | ... |
+| ... | ... |
 **Nota sobre O4.** La clasificación propia es una aproximación basada en los criterios del reglamento. Las discrepancias respecto a la clasificación oficial se explican principalmente por las diferencias en el cómputo de participaciones individuales, los criterios de desempate y las personas que no cumplen los requisitos de participación del circuito. Por tanto, no se afirma que la clasificación propia reproduzca exactamente el procedimiento interno de la organización.
 
 ## 10. Presentación
