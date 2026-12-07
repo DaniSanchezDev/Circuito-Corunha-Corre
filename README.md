@@ -240,7 +240,7 @@ _Pendiente: justificación de cada entrega._
 
 | Parte | Responsable | Estado | Qué descubrimos |
 |---|---|---|---|
-| O1. Meteorología | Dani | Pendiente | |
+| O1. Meteorología | Dani | Hecho ([`05_o1_meteoroloxia.ipynb`](notebooks/05_o1_meteoroloxia.ipynb)) | Con 7 carreras no se puede concluir. La lluvia no cambia la participación total (pesa más el momento de la temporada), pero la carrera más lluviosa tiene el menor porcentaje de corredores por prueba: una pista que depende casi de una sola carrera. El ritmo apenas varía con la temperatura. Datos: MeteoGalicia, estación Coruña-Torre de Hércules |
 | O2. San Silvestre | Mateo | Pendiente | |
 | O3. Edición anterior del circuito | Roberto | Pendiente | |
 | O4. Clasificación del circuito | Alex | Pendiente | |
