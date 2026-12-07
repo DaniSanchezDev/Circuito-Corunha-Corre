@@ -267,8 +267,10 @@ _Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resul
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
-| Equipo de investigación | `output/investigacion/` | _Pendiente_ | HMAC, generalización, k = _?_ | Mateo |
+| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y minutos enteros. Se suprimen las filas con k < 5. | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en minutos enteros, **k = N** (fila) y **k = N** (persona) | Mateo |
 | Organización del circuito | `output/organizacion/` | _Pendiente_ | Minimización | Roberto |
+
+**Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en minutos enteros, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación.
 
 _Pendiente: justificación de cada entrega._
 
