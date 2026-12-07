@@ -278,8 +278,7 @@ _Pendiente: justificación de cada entrega._
 |---|---|---|---|
 | O1. Meteorología | Dani | Hecho ([`05_o1_meteoroloxia.ipynb`](notebooks/05_o1_meteoroloxia.ipynb)) | Con 7 carreras no se puede concluir. La lluvia no cambia la participación total (pesa más el momento de la temporada), pero la carrera más lluviosa tiene el menor porcentaje de corredores por prueba: una pista que depende casi de una sola carrera. El ritmo apenas varía con la temperatura. Datos: MeteoGalicia, estación Coruña-Torre de Hércules |
 | O2. San Silvestre | Mateo | Pendiente | |
-| O3. Edición anterior del circuito | Roberto | Pendiente | |
-| O4. Clasificación del circuito | Alex | Pendiente | |
+| O3. Edición anterior del circuito | Roberto | Hecho ([`06_o3_edicion_anterior.ipynb`](notebooks/06_o3_edicion_anterior.ipynb)) | Participación casi igual (+1,5 %) con menos personas distintas, que corren más carreras. El 41,1 % de 2026 ya corrió en 2025 (46 % de los hombres, 33 % de las mujeres). Los tiempos apenas cambian salvo por cambios de recorrido: Ventorrillo, unos 5 min más lenta, y Novo Mesoiro, más rápida || O4. Clasificación del circuito | Alex | Pendiente | |
 
 ## 10. Presentación
 
