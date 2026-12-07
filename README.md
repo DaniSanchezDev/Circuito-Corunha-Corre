@@ -264,8 +264,6 @@ _Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resul
 
 ## 8. Entregas para cada destinatario
 
-## 8. Entregas para cada destinatario
-
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
