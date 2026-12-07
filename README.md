@@ -267,10 +267,10 @@ _Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resul
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
-| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de N minutos. Se suprimen las filas con k < 5. | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de N minutos, **k = N** (fila, tras suprimir) y **k = N** (persona) | Mateo |
+| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5. | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
 | Organización del circuito | `output/organizacion/` | _Pendiente_ | Minimización | Roberto |
 
-**Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en tramos de N minutos, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación.
+**Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en tramos de 5 minutos, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación. El k de persona es 1 porque el perfil exacto (sexo, banda, número de carreras e inscripción) deja casos únicos; lo que se entrega es fila a fila, con k = 5.
 
 _Pendiente: justificación de cada entrega._
 
