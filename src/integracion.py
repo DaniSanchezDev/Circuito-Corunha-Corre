@@ -8,12 +8,19 @@ En esta parte (issue #7) se prepara carreiras.csv. La ligazón de personas y
 el HMAC van en la parte de la issue #8.
 """
 
+import hashlib
+import hmac
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import pandas as pd
+from dotenv import dotenv_values
 
 from src.limpeza import sen_persoais as _sen_persoais_limpeza
+
+# Raiz del repositorio: la carpeta que contiene src/
+RAIZ = Path(__file__).resolve().parents[1]
 
 # Columnas que tiene que traer carreiras_limpas.csv (las deja 02_calidade)
 COLUMNAS_LIMPIAS = [
@@ -275,3 +282,301 @@ def guardar_limpio(df, ruta):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(ruta, index=False, encoding="utf-8")
     return ruta
+
+
+# ---------------------------------------------------------------- clave y HMAC
+
+CHAVE_EXEMPLO = "pon_aqui_la_clave_secreta"
+
+
+def leer_chave(ruta=None):
+    """Lee CHAVE_HMAC del .env (por defecto, el de la raiz del repositorio).
+
+    Falla si no existe, si esta vacia, si sigue el valor de ejemplo o si es
+    demasiado corta (menos de 32 caracteres): una clave mala no protege nada.
+    """
+    ruta = Path(ruta) if ruta is not None else RAIZ / ".env"
+    if not ruta.exists():
+        raise FileNotFoundError(
+            f"No existe {ruta}. Copia .env.example como .env y pon la clave del grupo."
+        )
+    valores = dotenv_values(ruta)
+    chave = (valores.get("CHAVE_HMAC") or "").strip()
+    if not chave or chave == CHAVE_EXEMPLO:
+        raise ValueError("CHAVE_HMAC esta vacia o es el valor de ejemplo de .env.example")
+    if len(chave) < 32:
+        raise ValueError("CHAVE_HMAC es demasiado corta: usa al menos 32 caracteres")
+    return chave
+
+
+def pseudonimizar(clave_persoa, chave):
+    """Codigo de 12 caracteres con HMAC-SHA256 a partir de la clave de la persona."""
+    if not chave:
+        raise ValueError("La clave HMAC no puede estar vacia")
+    return hmac.new(
+        chave.encode("utf-8"), str(clave_persoa).encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:12]
+
+
+def comprobar_colisions(codigos):
+    """Cuenta codigos repetidos. Con claves de persona distintas deberia ser 0."""
+    return int(pd.Series(list(codigos)).duplicated().sum())
+
+
+# ---------------------------------------------------------------- dorsal
+
+def comprobar_dorsal(df):
+    """Comprueba si el dorsal identifica siempre a la misma persona.
+
+    Devuelve solo recuentos: cuantos dorsales aparecen en varias carreras, cuantos
+    apuntan a mas de un nombre y cuantos cambian de sexo (dos sexos con el mismo
+    dorsal son seguro dos personas). Tambien cuenta dorsales repetidos dentro de
+    una misma carrera.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    con_dorsal = df[df["dorsal"].fillna("") != ""]
+
+    por_dorsal = con_dorsal.groupby("dorsal")
+    carreiras = por_dorsal["orden"].nunique()
+    nomes = por_dorsal["nome_norm"].nunique()
+    sexos = por_dorsal["sexo"].nunique()
+
+    return {
+        "filas": len(df),
+        "dorsais_distintos": int(con_dorsal["dorsal"].nunique()),
+        "dorsais_en_varias_carreras": int((carreiras > 1).sum()),
+        "dorsais_con_varios_nomes": int((nomes > 1).sum()),
+        "dorsais_con_sexo_distinto": int((sexos > 1).sum()),
+        "dorsais_repetidos_na_mesma_carrera": int(
+            con_dorsal.duplicated(["orden", "dorsal"]).sum()
+        ),
+    }
+
+
+# ---------------------------------------------------------------- ligazon
+
+def marcar_ambiguos(df):
+    """Marca los nombres que no pueden ser una sola persona.
+
+    - El mismo nombre dos veces en la MISMA carrera: son dos personas.
+    - El mismo nombre con dos sexos distintos: son dos personas.
+    - Un nombre vacio no identifica a nadie: tambien se marca.
+    Devuelve el df con la columna grupo_ambiguo (True/False).
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+
+    por_nome = df.groupby("nome_norm")
+    repetido_na_carrera = por_nome["orden"].apply(lambda s: bool(s.duplicated().any()))
+    sexos = por_nome["sexo"].nunique()
+    ambiguos = repetido_na_carrera | (sexos > 1)
+
+    df["grupo_ambiguo"] = df["nome_norm"].map(ambiguos).fillna(False).astype(bool)
+    # Un nombre vacio no puede compartir codigo con nadie
+    df.loc[df["nome_norm"] == "", "grupo_ambiguo"] = True
+    return df
+
+
+def crear_participacions(cruzado, chave):
+    """Tabla final: una fila por participacion, sin nombres ni dorsales.
+
+    La clave de persona es siempre el nombre normalizado (no el dorsal), para que
+    la San Silvestre (O2) pueda ligar con el mismo criterio. Los nombres vacios se
+    quedan sin persoa_id y marcados como ambiguos. Falla si dos nombres distintos
+    acaban con el mismo codigo.
+    """
+    df = marcar_ambiguos(cruzado)
+    con_nome = df["nome_norm"] != ""
+
+    codigos = df.loc[con_nome, "nome_norm"].drop_duplicates().map(
+        lambda c: pseudonimizar(c, chave)
+    )
+    if comprobar_colisions(codigos):
+        raise ValueError("Dos nombres distintos dan el mismo persoa_id: revisa la clave")
+
+    df["persoa_id"] = pd.NA
+    df.loc[con_nome, "persoa_id"] = df.loc[con_nome, "nome_norm"].map(
+        lambda c: pseudonimizar(c, chave)
+    )
+
+    distintos_id = int(df["persoa_id"].nunique(dropna=True))
+    distintos_nome = int(df.loc[con_nome, "nome_norm"].nunique())
+    if distintos_id != distintos_nome:
+        raise ValueError(
+            f"persoa_id distintos ({distintos_id}) != nombres distintos ({distintos_nome})"
+        )
+
+    columnas = [
+        "persoa_id", "orden", "evento_id", "inscricion", "sexo", "categoria",
+        "grupo_categoria", "posto_sexo", "posto_categoria", "puesto",
+        "tempo_s", "tempo_estado", "grupo_ambiguo", "dudoso",
+    ]
+    participacions = df[columnas].copy()
+    comprobar_sen_persoais(participacions, "participacions")
+    comprobar_filas(cruzado, participacions, "participacions")
+    return participacions
+
+
+def inscritos_sin_correr(inscritos, participacions, chave):
+    """Personas inscritas que no aparecen en ninguna carrera (solo persoa_id)."""
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    ins["persoa_id"] = ins["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+
+    correron = set(participacions["persoa_id"])
+    sen_correr = ins.loc[~ins["persoa_id"].isin(correron), ["persoa_id"]]
+    return sen_correr.drop_duplicates().reset_index(drop=True)
+
+
+def candidatos_union(df):
+    """Recuento de nombres con las mismas palabras en otro orden.
+
+    El dorsal NO se usa aqui: se reutiliza entre personas distintas (ya hay
+    dorsales con mas de un nombre y con sexo distinto), asi que contar "mismo
+    dorsal con otro nombre" mediria mal.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+
+    nomes = df.drop_duplicates("nome_norm")[["nome_norm"]].copy()
+    nomes["tokens"] = tokens_ordenados(nomes["nome_norm"])
+    por_tokens = nomes.groupby("tokens")["nome_norm"].nunique()
+
+    return {"nomes_con_palabras_cambiadas": int((por_tokens > 1).sum())}
+
+
+def comparar_dorsal_sen_nome(cruzado, umbral=0.85):
+    """Compara el nombre del resultado con el inscrito cuando el dorsal no cuadra.
+
+    Solo mira las filas con dudoso == 'dorsal_sen_nome': el dorsal esta en la lista
+    de inscritos pero con otro nombre. Con difflib se cuentan los pares parecidos
+    (ratio >= umbral) y los distintos. Nunca se devuelven nombres.
+    """
+    df = cruzado.copy()
+    if "nome_inscrito" not in df.columns:
+        raise ValueError("Falta la columna 'nome_inscrito': usa antes cruzar_inscritos")
+    if "nome_norm" not in df.columns:
+        df["nome_norm"] = nome_completo(df)
+
+    casos = df.loc[df["dudoso"] == "dorsal_sen_nome", ["nome_norm", "nome_inscrito"]]
+    casos = casos.dropna().drop_duplicates()
+
+    parecidos = distintos = 0
+    for nome, inscrito in zip(casos["nome_norm"], casos["nome_inscrito"]):
+        if SequenceMatcher(None, nome, inscrito).ratio() >= umbral:
+            parecidos += 1
+        else:
+            distintos += 1
+    return {"parecidos": parecidos, "distintos": distintos}
+
+
+def erratas_entre_persoas(df, umbral=0.9):
+    """Cuenta pares de nombres muy parecidos entre personas distintas.
+
+    Solo compara dentro del mismo sexo y categoria, y solo personas que aparecen
+    en una unica carrera: asi no se compara a la misma persona consigo misma.
+    Devuelve recuentos, nunca nombres.
+    """
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    df = df[df["nome_norm"] != ""]
+
+    carreiras = df.groupby("nome_norm")["orden"].nunique()
+    unha_vez = set(carreiras[carreiras == 1].index)
+
+    persoas = (
+        df[df["nome_norm"].isin(unha_vez)]
+        .drop_duplicates("nome_norm")[["nome_norm", "sexo", "categoria"]]
+        .dropna(subset=["sexo", "categoria"])
+    )
+
+    pares = 0
+    for _, grupo in persoas.groupby(["sexo", "categoria"]):
+        nomes = sorted(grupo["nome_norm"].tolist())
+        for i in range(len(nomes)):
+            for j in range(i + 1, len(nomes)):
+                if SequenceMatcher(None, nomes[i], nomes[j]).ratio() >= umbral:
+                    pares += 1
+    return {"pares_parecidos": pares, "persoas_comparadas": int(len(persoas))}
+
+
+def nomes_con_categoria_distinta(df):
+    """Cuenta nombres que aparecen con mas de una categoria (posibles homonimos)."""
+    df = df.copy()
+    df["nome_norm"] = nome_completo(df)
+    por_nome = df[df["nome_norm"] != ""].groupby("nome_norm")["categoria"].nunique()
+    return int((por_nome > 1).sum())
+
+
+def regra_nome_sen_dorsal(cruzado):
+    """Cuenta los 'nome_sen_dorsal' antes y despues de la primera carrera como circuito.
+
+    Si una persona tiene una carrera confirmada como circuito, las dudas anteriores
+    son de cuando aun no estaba inscrita (se quedan como proba) y las posteriores
+    podrian ser un cambio de dorsal. Si nunca aparece como circuito, van a
+    'sen_circuito'. Devuelve recuentos por carrera; no reclasifica nada.
+    """
+    df = cruzado.copy()
+    if "nome_norm" not in df.columns:
+        df["nome_norm"] = nome_completo(df)
+
+    primeira = df.loc[df["inscricion"] == "circuito"].groupby("nome_norm")["orden"].min()
+    dudosos = df.loc[df["dudoso"] == "nome_sen_dorsal"].copy()
+    if dudosos.empty:
+        return pd.DataFrame(columns=["antes", "despois", "sen_circuito"])
+
+    dudosos["primeira_circuito"] = dudosos["nome_norm"].map(primeira)
+
+    def clasificar(fila):
+        if pd.isna(fila["primeira_circuito"]):
+            return "sen_circuito"
+        if fila["orden"] < fila["primeira_circuito"]:
+            return "antes"
+        return "despois"
+
+    dudosos["tipo"] = dudosos.apply(clasificar, axis=1)
+    taboa = dudosos.groupby(["orden", "tipo"]).size().unstack(fill_value=0)
+    for col in ("antes", "despois", "sen_circuito"):
+        if col not in taboa.columns:
+            taboa[col] = 0
+    return taboa[["antes", "despois", "sen_circuito"]]
+
+
+def inscritos_sin_correr_parecidos(inscritos, participacions, cruzado, chave, umbral=0.9):
+    """Cuenta inscritos que no corrieron cuyo nombre se parece a alguien de los resultados.
+
+    Sirve para saber si el numero de inscritos que "no corrieron" esta inflado por
+    erratas en el nombre. Solo devuelve recuentos, nunca nombres.
+    """
+    ins = inscritos.copy()
+    ins["nome_norm"] = nome_completo(ins)
+    ins["persoa_id"] = ins["nome_norm"].map(lambda c: pseudonimizar(c, chave))
+
+    res = cruzado.copy()
+    res["nome_norm"] = nome_completo(res)
+    nomes_res = sorted(set(res.loc[res["nome_norm"] != "", "nome_norm"]))
+
+    conxuntos = {}
+    por_token = {}
+    for nome in nomes_res:
+        conxuntos.setdefault(" ".join(sorted(nome.split())), set()).add(nome)
+        for token in nome.split():
+            por_token.setdefault(token, set()).add(nome)
+
+    correron = set(participacions["persoa_id"].dropna())
+    pendentes = ins[(ins["nome_norm"] != "") & (~ins["persoa_id"].isin(correron))]
+    pendentes = pendentes.drop_duplicates("nome_norm")
+
+    parecidos = 0
+    for nome in pendentes["nome_norm"]:
+        if " ".join(sorted(nome.split())) in conxuntos:
+            parecidos += 1
+            continue
+        candidatos = set()
+        for token in nome.split():
+            candidatos |= por_token.get(token, set())
+        if any(SequenceMatcher(None, nome, c).ratio() >= umbral for c in candidatos):
+            parecidos += 1
+
+    return {"sen_correr": int(len(pendentes)), "con_nome_parecido": int(parecidos)}
