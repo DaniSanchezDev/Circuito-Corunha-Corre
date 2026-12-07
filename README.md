@@ -267,12 +267,14 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
-| Equipo de investigación | `output/investigacion/` | _Pendiente_ | HMAC, generalización, k = _?_ | Mateo |
+| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5 (N de M filas, X %). | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
 | Organización del circuito | `output/organizacion/participantes_por_carreira.csv` (no se sube) | Quién corrió cada carrera (5.946 participaciones): puesto, tiempo, sexo, categoría, si estaba inscrito en el circuito o corrió por prueba, y un aviso en las 94 filas a revisar | Minimización | Roberto |
+
+**Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en tramos de 5 minutos, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación. El k de persona es 1 porque el perfil exacto (sexo, banda, número de carreras e inscripción) deja casos únicos; lo que se entrega es fila a fila, con k = 5.
 
 **Organización.** La Organización (Concello da Coruña) es la responsable del tratamiento y ya tiene estos datos por la inscripción, así que la entrega lleva nombre, apellidos y dorsal: entregárselos no amplía quién los conoce. Aplicamos minimización: solo van las columnas para gestionar el circuito y su clasificación, y no van el código HMAC, los nombres normalizados, los códigos internos ni nuestros análisis. Lo que aportamos es qué participaciones son de inscritos en el circuito (4.254, el 71,5 %) y cuáles por prueba (1.692), y un aviso en 94 filas para revisar (inscripciones donde el dorsal y el nombre no coinciden con la lista, y 3 tiempos imposibles). El fichero lleva nombres, así que no se sube al repositorio, se entrega por un canal privado y no se puede reenviar a terceros. Notebook: `07_entrega_organizacion.ipynb`.
 
-_Pendiente: justificación de las entregas para Prensa e Investigación._
+_Pendiente: justificación de la entrega para Prensa._
 
 ## 9. Partes opcionales
 
