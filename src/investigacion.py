@@ -65,7 +65,13 @@ def generalizar_idade(categoria, bandas=None):
     def banda(c):
         if not isinstance(c, str) or not c.strip():
             return "Descoñecida"
-        return bandas.get(c.strip().upper(), "Descoñecida")
+        codigo = c.strip().upper()
+        if codigo in bandas:
+            return bandas[codigo]
+        # El reglamento usa ESPECIAL, pero en los resultados aparece como ESP
+        if codigo.startswith("ESP"):
+            return "Especial"
+        return "Descoñecida"
 
     return categoria.map(banda)
 

@@ -149,3 +149,8 @@ def test_comprobar_entrega_falla_con_columnas_prohibidas():
     for col in ["nombre", "apellidos", "dorsal", "puesto", "posto_sexo", "posto_categoria"]:
         with pytest.raises(ValueError):
             comprobar_entrega(pd.DataFrame({col: ["x"]}))
+
+
+def test_generalizar_idade_reconoce_esp():
+    serie = pd.Series(["ESP", "ESPECIAL", "NO"])
+    assert list(generalizar_idade(serie, BANDAS)) == ["Especial", "Especial", "Descoñecida"]
