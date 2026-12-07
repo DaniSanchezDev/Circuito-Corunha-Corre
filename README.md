@@ -248,31 +248,33 @@ Cada persona se sustituye por `persoa_id`, un **HMAC-SHA256 de 12 caracteres** c
 
 ## 7. Análisis
 
-_Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y una frase de interpretación.
+Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y una interpretación. Los análisis se realizan sobre las participaciones disponibles, excluyendo los datos ausentes cuando la pregunta requiere una variable concreta y las identidades ambiguas cuando es necesario identificar personas.
 
 | Pregunta | Respuesta breve |
 |---|---|
-| P1. Participantes por sexo en cada carrera y evolución | |
-| P2. Distribución por categorías de edad y diferencia entre sexos | |
-| P3. Porcentaje de inscritos y de corredores por prueba en cada carrera | |
-| P4. Carreras de media por inscrito, quién las corre todas y abandonos | |
-| P5. ¿Repiten los corredores por prueba? | |
-| P6. Diferencias por sexo y categoría entre inscritos y por prueba | |
-| P7. ¿Quedan mejor los inscritos en el circuito? | |
-| P8. Distribución de los tiempos por categoría y sexo | |
-| P9. ¿Quién mejora más? ¿Mejoran más los inscritos? | |
+| P1. Participantes por sexo en cada carrera y evolución | Se contabilizan 5.928 participaciones con sexo informado: 4.003 masculinas (67,5 %) y 1.925 femeninas (32,5 %). Torre de Hércules registra la mayor participación de ambos sexos y Novo Mesoiro la menor. La participación disminuye en términos generales a lo largo del circuito, aunque aumenta en Os Rosales respecto a San Pedro de Visma. |
+| P2. Distribución por categorías de edad y diferencia entre sexos | SNR es la categoría con más participaciones (1.803), seguida de MS1 (1.510) y MS2 (1.486). La participación masculina supera a la femenina en todas las categorías. SUB23 presenta la distribución más equilibrada, con un 45,37 % de mujeres. |
+| P3. Porcentaje de inscritos en el circuito y corredores por prueba en cada carrera | Predominan las participaciones de inscritos en el circuito en las siete carreras. San Pedro de Visma presenta el mayor porcentaje de participación del circuito (82,77 %) y Torre de Hércules el menor (58,09 %), donde también se registra la mayor proporción de inscripciones individuales (41,91 %). |
+| P4. Carreras de media por inscrito, quién las corre todas y abandonos | Se identifican 1.209 personas con participación en el circuito, que realizan una media de 3,51 carreras. 121 personas (10,01 %) participan en las siete pruebas y 1.088 no completan el circuito. De estas últimas, 797 dejan de participar antes de la última carrera y 291 sí participan en ella, pero faltan a alguna anterior. |
+| P5. ¿Repiten los corredores por prueba? | Se identifican 1.336 personas con inscripciones individuales. 1.109 (83,01 %) participan en una sola carrera y 227 (16,99 %) repiten en dos o más pruebas. Por tanto, la inscripción individual está asociada mayoritariamente a participaciones puntuales. |
+| P6. Diferencias por sexo y categoría entre inscritos y por prueba | Predomina la inscripción al circuito en casi todas las combinaciones de sexo y categoría. Las diferencias son especialmente visibles en SNR y SUB20: las mujeres presentan una mayor proporción de inscripciones individuales que los hombres. En SUB20 femenino, estas representan el 66,67 %. |
+| P7. ¿Quedan mejor los inscritos en el circuito? | La posición relativa media es del 46,82 % para las participaciones del circuito y del 58,11 % para las individuales. Como un porcentaje menor indica una posición más cercana a los primeros puestos, el grupo del circuito obtiene mejores resultados en esta comparación. Se trata de una asociación descriptiva, no de una relación causal. |
+| P8. Distribución de los tiempos por categoría y sexo | Pendiente de incorporar los resultados del análisis de tiempos. |
+| P9. ¿Quién mejora más? ¿Mejoran más los inscritos? | Pendiente de incorporar los resultados del análisis de evolución del rendimiento. |
 
 ## 8. Entregas para cada destinatario
 
 | Destinatario | Fichero | Qué contiene | Técnicas aplicadas | Responsable |
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
-| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5. | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
-| Organización del circuito | `output/organizacion/` | _Pendiente_ | Minimización | Roberto |
+| Equipo de investigación | `output/investigacion/` | Una fila por participación, sin nombres ni dorsales: `persoa_id`, carrera, sexo, banda de edad, inscripción y tramos de 5 minutos. Se suprimen las filas con k < 5 (N de M filas, X %). | HMAC-SHA256 (12 caracteres), generalización de la edad por bandas y del tiempo en tramos de 5 minutos, **k = 5** (fila, tras suprimir) y **k = 1** (persona) | Mateo |
+| Organización del circuito | `output/organizacion/participantes_por_carreira.csv` (no se sube) | Quién corrió cada carrera (5.946 participaciones): puesto, tiempo, sexo, categoría, si estaba inscrito en el circuito o corrió por prueba, y un aviso en las 94 filas a revisar | Minimización | Roberto |
 
 **Riesgo residual de `persoa_id`.** Es un HMAC-SHA256 con la clave de `.env`: sin la clave no se puede volver al nombre, pero **sí enlaza todas las carreras de la misma persona**, así que sigue siendo un dato personal. Por eso la entrega no lleva nombres, dorsales ni puestos, la edad va por bandas, el tiempo en tramos de 5 minutos, las filas con k < 5 se suprimen y la clave no se comparte con el equipo de investigación. El k de persona es 1 porque el perfil exacto (sexo, banda, número de carreras e inscripción) deja casos únicos; lo que se entrega es fila a fila, con k = 5.
 
-_Pendiente: justificación de cada entrega._
+**Organización.** La Organización (Concello da Coruña) es la responsable del tratamiento y ya tiene estos datos por la inscripción, así que la entrega lleva nombre, apellidos y dorsal: entregárselos no amplía quién los conoce. Aplicamos minimización: solo van las columnas para gestionar el circuito y su clasificación, y no van el código HMAC, los nombres normalizados, los códigos internos ni nuestros análisis. Lo que aportamos es qué participaciones son de inscritos en el circuito (4.254, el 71,5 %) y cuáles por prueba (1.692), y un aviso en 94 filas para revisar (inscripciones donde el dorsal y el nombre no coinciden con la lista, y 3 tiempos imposibles). El fichero lleva nombres, así que no se sube al repositorio, se entrega por un canal privado y no se puede reenviar a terceros. Notebook: `07_entrega_organizacion.ipynb`.
+
+_Pendiente: justificación de la entrega para Prensa._
 
 ## 9. Partes opcionales
 
@@ -280,7 +282,7 @@ _Pendiente: justificación de cada entrega._
 |---|---|---|---|
 | O1. Meteorología | Dani | Hecho ([`05_o1_meteoroloxia.ipynb`](notebooks/05_o1_meteoroloxia.ipynb)) | Con 7 carreras no se puede concluir. La lluvia no cambia la participación total (pesa más el momento de la temporada), pero la carrera más lluviosa tiene el menor porcentaje de corredores por prueba: una pista que depende casi de una sola carrera. El ritmo apenas varía con la temperatura. Datos: MeteoGalicia, estación Coruña-Torre de Hércules |
 | O2. San Silvestre | Mateo | Pendiente | |
-| O3. Edición anterior del circuito | Roberto | Pendiente | |
+| O3. Edición anterior del circuito | Roberto | Hecho ([`08_o3_edicion_anterior.ipynb`](notebooks/08_o3_edicion_anterior.ipynb)) | Participación casi igual (+1,5 %) con menos personas distintas, que corren más carreras. El 41,1 % de 2026 ya corrió en 2025 (46 % de los hombres, 33 % de las mujeres). Los tiempos apenas cambian salvo por cambios de recorrido: Ventorrillo, unos 5 min más lenta, y Novo Mesoiro, más rápida |
 | O4. Clasificación del circuito | Alex | Pendiente | |
 
 ## 10. Presentación
