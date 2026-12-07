@@ -268,9 +268,11 @@ _Pendiente (Alex)._ Cada pregunta se responde en `04_analise.ipynb` con un resul
 |---|---|---|---|---|
 | Prensa / web municipal | `output/prensa/` | _Pendiente_ | Agregación | Alex |
 | Equipo de investigación | `output/investigacion/` | _Pendiente_ | HMAC, generalización, k = _?_ | Mateo |
-| Organización del circuito | `output/organizacion/` | _Pendiente_ | Minimización | Roberto |
+| Organización del circuito | `output/organizacion/participantes_por_carreira.csv` (no se sube) | Quién corrió cada carrera (5.946 participaciones): puesto, tiempo, sexo, categoría, si estaba inscrito en el circuito o corrió por prueba, y un aviso en las 94 filas a revisar | Minimización | Roberto |
 
-_Pendiente: justificación de cada entrega._
+**Organización.** La Organización (Concello da Coruña) es la responsable del tratamiento y ya tiene estos datos por la inscripción, así que la entrega lleva nombre, apellidos y dorsal: entregárselos no amplía quién los conoce. Aplicamos minimización: solo van las columnas para gestionar el circuito y su clasificación, y no van el código HMAC, los nombres normalizados, los códigos internos ni nuestros análisis. Lo que aportamos es qué participaciones son de inscritos en el circuito (4.254, el 71,5 %) y cuáles por prueba (1.692), y un aviso en 94 filas para revisar (inscripciones donde el dorsal y el nombre no coinciden con la lista, y 3 tiempos imposibles). El fichero lleva nombres, así que no se sube al repositorio, se entrega por un canal privado y no se puede reenviar a terceros. Notebook: `07_entrega_organizacion.ipynb`.
+
+_Pendiente: justificación de las entregas para Prensa e Investigación._
 
 ## 9. Partes opcionales
 
