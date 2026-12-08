@@ -333,10 +333,15 @@ _Pendiente: [presentación en PDF](presentacion/)._
 
 ## 12. Uso de la IA
 
-- **Herramientas usadas:** Claude (Anthropic), mediante Claude Code.
+- **Herramientas usadas:** Claude y ChatGPT, sobre todo para entender fragmentos de código y resolver dudas puntuales.
 - **Para qué:**
   - Planificar el reparto del trabajo y redactar las issues.
   - Crear la estructura inicial del repositorio, el `.gitignore`, las plantillas de issues y PR y el script para crear las issues.
   - Hacer los primeros commits y configurar y comprobar la protección de la rama `main`.
-  - Revisar el aviso legal, la política de privacidad y el reglamento, y redactar la sección de legalidad.
-- **Cómo verificamos los resultados:** _Pendiente (cada persona añade cómo ha usado la IA en su parte y cómo lo ha comprobado)._
+  - Entender el código de los compañeros antes de reutilizarlo o revisar sus pull requests.
+  - Resolver errores durante el desarrollo y proponer mejoras en el código.
+- **Cómo verificamos los resultados:**
+  - Ejecutamos todos los notebooks en orden y comprobamos que las cifras coinciden con las de la web (número de participaciones por carrera, inscritos y clasificación oficial del circuito).
+  - Cada pull request la revisa otra persona del grupo antes de unirla a `main`.
+  - Contrastamos con el enunciado, el reglamento y la documentación oficial lo que nos explicaba la IA, y no usamos ningún resultado que no entendiéramos.
+  - Las funciones de integración, investigación y San Silvestre tienen pruebas con datos inventados en `tests/`.
