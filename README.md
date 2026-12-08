@@ -4,8 +4,6 @@ Proyecto en grupo de Sistemas de Big Data (UD1). Descargamos de forma automátic
 
 **Grupo:** Dani, Roberto, Mateo y Alex.
 
-> Las secciones marcadas con _Pendiente_ las completa la persona responsable indicada, y Dani las integra en este README.
-
 ## Índice
 
 1. [Descripción del proyecto y fuentes](#1-descripción-del-proyecto-y-fuentes)
@@ -319,6 +317,7 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 ## 10. Presentación
 
 [Presentación en PDF](presentacion/Coruna_Corre_presentacion.pdf) · [Presentación en PPTX](presentacion/Coruna_Corre_presentacion.pptx) · 12 diapositivas, unos 8 minutos.
+
 | Persona | Diapositivas |
 |---|---|
 | Dani | 1 Portada · 3 Pipeline · 4 Obtención · 12 Trabajo en equipo |
@@ -333,7 +332,7 @@ Ninguna diapositiva muestra nombres, dorsales ni códigos de persona.
 | Persona | Parte | Issues | Pull requests |
 |---|---|---|---|
 | Dani | Repositorio, README, obtención y legalidad (B1), O1 | [#1](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/1), [#2](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/2), [#3](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/3) | [#13](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/13), [#14](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/14), [#16](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/16), [#17](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/17), [#20](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/20) |
-| Roberto | Calidad y limpieza (B2), entrega para la Organización, O3, presentación | [#4](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/4), [#5](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/5), [#6](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/6) | [#15](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/15), [#21](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/21), [#22](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/22), [#24](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/24) |
+| Roberto | Calidad y limpieza (B2), entrega para la Organización, O3, presentación | [#4](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/4), [#5](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/5), [#6](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/6) | [#15](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/15), [#21](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/21), [#22](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/22), [#24](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/24), [#29](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/29) |
 | Mateo | Integración, ligazón y HMAC (B3), entrega para Investigación, O2 | [#7](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/7), [#8](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/8), [#9](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/9) | [#18](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/18), [#19](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/19), [#23](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/23), [#28](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/28) |
 | Alex | Análisis (B4), entrega para Prensa, revisión final, O4 | [#10](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/10), [#11](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/11), [#12](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/12) | [#25](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/25), [#26](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/26), [#27](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/27) |
 
