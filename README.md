@@ -60,13 +60,26 @@ p2-coruna-corre/
 │   ├── clean/        # participacions.csv y carreiras.csv (no se sube)
 │   └── externos/     # Ficheros propios o de otras fuentes, sin datos personales
 ├── notebooks/
-│   ├── 01_obtencion.ipynb     # Dani
-│   ├── 02_calidade.ipynb      # Roberto
-│   ├── 03_integracion.ipynb   # Mateo
-│   └── 04_analise.ipynb       # Alex
+│   ├── 01_obtencion.ipynb                   # Dani
+│   ├── 02_calidade.ipynb                    # Roberto
+│   ├── 03_integracion.ipynb                 # Mateo
+│   ├── 04_analise.ipynb                     # Alex (P1-P9 y entrega para Prensa)
+│   ├── 05_o1_meteoroloxia.ipynb             # Dani (O1)
+│   ├── 06_investigacion.ipynb               # Mateo (entrega para Investigación)
+│   ├── 07_entrega_organizacion.ipynb        # Roberto (entrega para la Organización)
+│   ├── 08_o3_edicion_anterior.ipynb         # Roberto (O3)
+│   ├── 09_o2_san_silvestre.ipynb            # Mateo (O2)
+│   └── 09_o4_clasificacion_circuito.ipynb   # Alex (O4)
 ├── src/              # Funciones compartidas entre notebooks
 │   ├── descarga.py       # Descarga responsable con caché en datos/raw/
-│   └── corunacorre.py    # Scraping de carreras, Absoluta e inscritos
+│   ├── corunacorre.py    # Scraping de carreras, Absoluta e inscritos
+│   ├── limpeza.py        # Calidad y limpieza de los resultados
+│   ├── integracion.py    # Cruce con los inscritos, ligazón y HMAC
+│   ├── investigacion.py  # Entrega para Investigación
+│   ├── meteogalicia.py   # Datos diarios de MeteoGalicia (O1)
+│   ├── o3.py             # Edición anterior del circuito (O3)
+│   └── sansilvestre.py   # San Silvestre y ligazón con el circuito (O2)
+├── tests/            # Pruebas con pytest sobre datos inventados
 ├── output/
 │   ├── prensa/           # Tablas agregadas (se sube)
 │   ├── investigacion/    # Datos pseudonimizados (no se sube)
@@ -118,7 +131,7 @@ p2-coruna-corre/
    cp .env.example .env
    ```
 
-6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise` → `05_o1_meteoroloxia` → `06_investigacion` → `07_entrega_organizacion` → `08_o3_edicion_anterior` → `09_o2_san_silvestre`. Los que generan alguna entrega leen `.env` y `datos/`.
+6. Ejecutar los notebooks en orden: `01_obtencion` → `02_calidade` → `03_integracion` → `04_analise` → `05_o1_meteoroloxia` → `06_investigacion` → `07_entrega_organizacion` → `08_o3_edicion_anterior` → `09_o2_san_silvestre` → `09_o4_clasificacion_circuito`. Los que generan alguna entrega leen `.env` y `datos/`.
 
 ## 4. Legalidade e protección de datos
 
@@ -311,10 +324,10 @@ _Pendiente: [presentación en PDF](presentacion/)._
 
 | Persona | Parte | Issues | Pull requests |
 |---|---|---|---|
-| Dani | Repositorio, README, obtención y legalidad (B1), O1 | _#1, #2, #3_ | _Pendiente_ |
-| Roberto | Calidad y limpieza (B2), entrega para la Organización, O3, presentación | _#4, #5, #6_ | _Pendiente_ |
-| Mateo | Integración, ligazón y HMAC (B3), entrega para Investigación, O2 | _#7, #8, #9_ | _Pendiente_ |
-| Alex | Análisis (B4), entrega para Prensa, revisión final, O4 | _#10, #11, #12_ | _Pendiente_ |
+| Dani | Repositorio, README, obtención y legalidad (B1), O1 | [#1](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/1), [#2](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/2), [#3](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/3) | [#13](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/13), [#14](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/14), [#16](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/16), [#17](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/17), [#20](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/20) |
+| Roberto | Calidad y limpieza (B2), entrega para la Organización, O3, presentación | [#4](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/4), [#5](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/5), [#6](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/6) | [#15](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/15), [#21](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/21), [#22](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/22), [#24](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/24) |
+| Mateo | Integración, ligazón y HMAC (B3), entrega para Investigación, O2 | [#7](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/7), [#8](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/8), [#9](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/9) | [#18](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/18), [#19](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/19), [#23](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/23), [#28](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/28) |
+| Alex | Análisis (B4), entrega para Prensa, revisión final, O4 | [#10](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/10), [#11](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/11), [#12](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/issues/12) | [#25](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/25), [#26](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/26), [#27](https://github.com/DaniSanchezDev/Circuito-Corunha-Corre/pull/27) |
 
 **Revisiones:** cada PR la revisa la persona siguiente del pipeline: Dani → Roberto → Mateo → Alex → Dani.
 
