@@ -305,7 +305,15 @@ Cada pregunta se responde en `04_analise.ipynb` con un resultado, una gráfica y
 
 ## 10. Presentación
 
-_Pendiente: [presentación en PDF](presentacion/)._
+[Presentación en PDF](presentacion/Coruna_Corre_presentacion.pdf) · [Presentación en PPTX](presentacion/Coruna_Corre_presentacion.pptx) · 12 diapositivas, unos 8 minutos.
+| Persona | Diapositivas |
+|---|---|
+| Dani | 1 Portada · 3 Pipeline · 4 Obtención · 12 Trabajo en equipo |
+| Roberto | 2 El reto · 5 Calidad y limpieza · 11 Partes opcionales |
+| Mateo | 6 Ligazón de personas · 10 Protección de datos |
+| Alex | 7–9 Los tres resultados |
+
+Ninguna diapositiva muestra nombres, dorsales ni códigos de persona.
 
 ## 11. Reparto del trabajo
 
